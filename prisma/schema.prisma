@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum FrequencyType {
+  DAILY
+  EVERY_N_DAYS
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum FocusStatus {
+  RUNNING
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id             String   @id
+  name           String
+  email          String   @unique
+  emailVerified  Boolean  @default(false)
+  image          String?
+  timezone       String   @default("Asia/Jakarta")
+  dailyResetHour Int      @default(4)
+  currentStreak  Int      @default(0)
+  longestStreak  Int      @default(0)
+  lastClearDate  String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  sessions          Session[]
+  accounts          Account[]
+  quests            Quest[]
+  questLogs         QuestLog[]
+  dailySummaries    DailySummary[]
+  focusSessions     FocusSession[]
+  pushSubscriptions PushSubscription[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+model Quest {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  description    String?
+  frequencyType  FrequencyType
+  scheduleConfig Json
+  isArchived     Boolean       @default(false)
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  logs          QuestLog[]
+  focusSessions FocusSession[]
+
+  @@index([userId, isArchived, sortOrder])
+  @@map("quests")
+}
+
+model QuestLog {
+  id          String   @id @default(cuid())
+  questId     String
+  quest       Quest    @relation(fields: [questId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  periodKey   String
+  completedAt DateTime @default(now())
+
+  @@unique([questId, periodKey])
+  @@index([userId, periodKey])
+  @@map("quest_logs")
+}
+
+model DailySummary {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeDate     String
+  dueCount       Int      @default(0)
+  completedCount Int      @default(0)
+  focusMinutes   Int      @default(0)
+  isDailyClear   Boolean  @default(false)
+  isRestDay      Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, activeDate])
+  @@map("daily_summaries")
+}
+
+model FocusSession {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questId     String?
+  quest       Quest?      @relation(fields: [questId], references: [id], onDelete: SetNull)
+  durationSec Int
+  startedAt   DateTime    @default(now())
+  endsAt      DateTime
+  completedAt DateTime?
+  status      FocusStatus @default(RUNNING)
+
+  @@index([userId, status])
+  @@index([status])
+  @@map("focus_sessions")
+}
+
+model PushSubscription {
+  id                  String   @id @default(cuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint            String   @unique
+  p256dh              String
+  auth                String
+  notifyBeforeReset   Boolean  @default(true)
+  notifyFocusComplete Boolean  @default(true)
+  createdAt           DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
