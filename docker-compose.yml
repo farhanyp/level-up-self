@@ -1,25 +1,35 @@
 services:
-  db:
-    image: postgres:16-alpine
-    container_name: questlog-db
-    restart: always
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+    restart: unless-stopped
+    expose:
+      - "3000"
     environment:
-      POSTGRES_USER: ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-root}
-      POSTGRES_DB: ${DB_DATABASE:-questlog_db}
-    ports:
-      - '${DB_PORT:-5432}:5432'
-    volumes:
-      - ${DOCKER_DATA_PATH:-D:/program/docker/questlog-data}/postgres:/var/lib/postgresql/data
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: ${PORT:-3000}
+      DATABASE_URL: ${DATABASE_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      ALLOW_PUBLIC_SIGNUP: ${ALLOW_PUBLIC_SIGNUP:-false}
+      ADMIN_NAME: ${ADMIN_NAME:-Superadmin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
     networks:
-      - questlog-net
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_DATABASE:-questlog_db}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - global-vps-network
+      - dokploy-network
 
 networks:
-  questlog-net:
-    name: questlog_internal_net
-    driver: bridge
+  global-vps-network:
+    external: true
+  dokploy-network:
+    external: true

@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.next
+node_modules
+.taste-skill
+doc
+npm-debug.log*
+*.tsbuildinfo
