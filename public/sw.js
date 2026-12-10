@@ -1,5 +1,11 @@
-const CACHE_NAME = "questlog-shell-v1";
-const SHELL_URLS = ["/", "/summary", "/settings", "/manifest.webmanifest"];
+const CACHE_NAME = "questlog-shell-v2";
+const SHELL_URLS = [
+  "/",
+  "/quests",
+  "/dashboard",
+  "/settings",
+  "/manifest.webmanifest",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

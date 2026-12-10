@@ -168,6 +168,15 @@ export async function archiveQuest(userId: string, questId: string) {
   });
 }
 
+export async function restoreQuest(userId: string, questId: string) {
+  return prisma.$transaction(async (tx) => {
+    await updateQuestRecord(questId, userId, { isArchived: false }, tx);
+    const user = await findUserProfile(userId, tx);
+    const activeDate = getActiveDate(new Date(), user.timezone, user.dailyResetHour);
+    return recomputeDailySummaryTx(tx, userId, activeDate);
+  });
+}
+
 export async function toggleQuestCompletion(userId: string, questId: string) {
   return prisma.$transaction(async (tx) => {
     const [user, quest] = await Promise.all([

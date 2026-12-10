@@ -28,6 +28,13 @@ interface SummaryData {
     monthly: { id: string; title: string; completed: boolean }[];
     yearly: { id: string; title: string; completed: boolean }[];
   };
+  recentFocusSessions: {
+    id: string;
+    label: string | null;
+    questTitle: string | null;
+    durationMin: number;
+    completedAt: string | null;
+  }[];
 }
 
 type PeriodKey = "WEEKLY" | "MONTHLY" | "YEARLY";
@@ -103,7 +110,7 @@ export function SummaryDashboard({ data }: { data: SummaryData }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-[var(--text)]">Summary</h1>
+        <h1 className="text-2xl font-semibold text-[var(--text)]">Dashboard</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           Discipline consistency across 7, 30, and 365 days.
         </p>
@@ -225,6 +232,43 @@ export function SummaryDashboard({ data }: { data: SummaryData }) {
           />
         </section>
       )}
+
+      <section className="space-y-3 rounded-2xl bg-[var(--surface)] p-5">
+        <h2 className="text-base font-medium text-[var(--text)]">
+          Recent focus sessions
+        </h2>
+        {data.recentFocusSessions.length === 0 ? (
+          <EmptyState message="No completed focus sessions recorded yet." />
+        ) : (
+          <ul className="divide-y divide-[var(--rule)]">
+            {data.recentFocusSessions.map((s) => (
+              <li
+                key={s.id}
+                className="flex items-center justify-between gap-3 py-2.5 text-sm"
+              >
+                <div className="min-w-0">
+                  <span className="font-medium text-[var(--text)]">
+                    {s.label ?? s.questTitle ?? "Free focus"}
+                  </span>
+                  {s.label && s.questTitle && (
+                    <span className="ml-2 text-xs text-[var(--muted)]">
+                      · {s.questTitle}
+                    </span>
+                  )}
+                </div>
+                <div className="num flex shrink-0 items-center gap-3 text-xs text-[var(--muted)]">
+                  <span>{formatFocusMinutes(s.durationMin)}</span>
+                  {s.completedAt && (
+                    <span className="text-[var(--faint)]">
+                      {s.completedAt.slice(0, 10)}
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

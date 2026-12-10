@@ -1,6 +1,7 @@
 import { TZDate } from "@date-fns/tz";
 import {
   differenceInCalendarDays,
+  eachDayOfInterval,
   format,
   getDaysInMonth,
   getISODay,
@@ -180,4 +181,26 @@ export function isFlexibleQuest(
  */
 export function getPreviousDate(activeDate: string): string {
   return format(subDays(parseISO(activeDate), 1), "yyyy-MM-dd");
+}
+
+/**
+ * Returns all YYYY-MM-DD dates in [startDate, endDate] (capped at 31 days)
+ * on which the quest is specifically due.
+ */
+export function getDueDatesInRange(
+  frequencyType: FrequencyType,
+  scheduleConfig: ScheduleConfig,
+  startDate: string,
+  endDate: string
+): string[] {
+  if (!startDate || !endDate || startDate > endDate) return [];
+  const start = parseISO(startDate);
+  const end = parseISO(endDate);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
+  const spanDays = differenceInCalendarDays(end, start) + 1;
+  if (spanDays < 1 || spanDays > 31) return [];
+
+  return eachDayOfInterval({ start, end })
+    .map((d) => format(d, "yyyy-MM-dd"))
+    .filter((d) => isQuestDueOnDate(frequencyType, scheduleConfig, d));
 }

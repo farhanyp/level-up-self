@@ -1,5 +1,6 @@
 import { cacheTag } from "next/cache";
 import {
+  getManageQuestsData,
   getQuestBoardData,
   getSummaryAnalyticsData,
   type QuestDTO,
@@ -12,6 +13,12 @@ export async function getCachedQuestBoard(userId: string, activeDate: string) {
   cacheTag(`quests-${userId}`);
   cacheTag(`summary-${userId}`);
   return getQuestBoardData(userId, activeDate);
+}
+
+export async function getCachedManageQuests(userId: string, activeDate: string) {
+  "use cache";
+  cacheTag(`quests-${userId}`);
+  return getManageQuestsData(userId, activeDate);
 }
 
 export async function getCachedSummaryAnalytics(

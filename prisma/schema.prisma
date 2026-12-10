@@ -149,6 +149,7 @@ model FocusSession {
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   questId     String?
   quest       Quest?      @relation(fields: [questId], references: [id], onDelete: SetNull)
+  label       String?
   durationSec Int
   startedAt   DateTime    @default(now())
   endsAt      DateTime

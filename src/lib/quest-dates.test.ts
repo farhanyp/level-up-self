@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getActiveDate,
+  getDueDatesInRange,
   getPeriodKey,
   isQuestDueOnDate,
 } from "./quest-dates";
@@ -75,5 +76,25 @@ describe("isQuestDueOnDate", () => {
     expect(
       isQuestDueOnDate("YEARLY", { mode: "SPECIFIC_DATE", month: 8, day: 15 }, "2026-08-16")
     ).toBe(false);
+  });
+});
+
+describe("getDueDatesInRange", () => {
+  it("lists matching due dates inside a valid range and guards invalid ranges", () => {
+    expect(
+      getDueDatesInRange(
+        "EVERY_N_DAYS",
+        { intervalDays: 3, anchorDate: "2026-11-20" },
+        "2026-11-20",
+        "2026-11-26"
+      )
+    ).toEqual(["2026-11-20", "2026-11-23", "2026-11-26"]);
+
+    expect(
+      getDueDatesInRange("DAILY", {}, "2026-11-26", "2026-11-20")
+    ).toEqual([]);
+    expect(
+      getDueDatesInRange("DAILY", {}, "2026-11-01", "2026-12-05")
+    ).toEqual([]);
   });
 });

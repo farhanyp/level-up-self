@@ -25,18 +25,21 @@ export async function getActiveFocusSession(userId: string) {
 export async function startFocusSession(
   userId: string,
   durationSec: number,
-  questId: string | null
+  questId: string | null,
+  label: string | null = null
 ) {
   const prevRunning = await findRunningFocusIdsForUser(userId);
   if (prevRunning.length > 0) {
     await cancelRunningFocusForUser(userId);
   }
 
+  const cleanLabel = label?.trim().slice(0, 80) || null;
   const now = new Date();
   const endsAt = new Date(now.getTime() + durationSec * 1000);
   const session = await createFocusSessionRecord({
     userId,
     questId,
+    label: cleanLabel,
     durationSec,
     startedAt: now,
     endsAt,
@@ -56,7 +59,7 @@ export async function completeFocusSession(
 ) {
   const durationMin = Math.max(1, Math.round(durationSec / 60));
 
-  const todaySummary = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const session = await findFocusSessionById(sessionId, tx);
     if (!session || session.status !== "RUNNING") return null;
 
@@ -72,8 +75,9 @@ export async function completeFocusSession(
       tx
     );
 
-    return recomputeDailySummaryTx(tx, userId, activeDate);
+    const todaySummary = await recomputeDailySummaryTx(tx, userId, activeDate);
+    return { label: session.label, todaySummary };
   });
 
-  return todaySummary ? { durationMin, todaySummary } : null;
+  return result ? { durationMin, label: result.label, todaySummary: result.todaySummary } : null;
 }

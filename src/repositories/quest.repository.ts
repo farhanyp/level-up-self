@@ -9,6 +9,13 @@ export function findActiveQuests(userId: string, db: DbClient = prisma) {
   });
 }
 
+export function findAllQuests(userId: string, db: DbClient = prisma) {
+  return db.quest.findMany({
+    where: { userId },
+    orderBy: [{ isArchived: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+}
+
 export function findQuestByIdForUser(
   questId: string,
   userId: string,

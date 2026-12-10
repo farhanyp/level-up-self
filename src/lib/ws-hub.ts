@@ -22,6 +22,7 @@ import {
 export interface ActiveFocusDTO {
   id: string;
   questId: string | null;
+  label: string | null;
   durationSec: number;
   startedAt: string;
   endsAt: string;
@@ -50,6 +51,7 @@ export type WsServerEvent =
       payload: {
         sessionId: string;
         durationMin: number;
+        label: string | null;
         todaySummary: TodaySummaryDTO;
       };
     }
@@ -146,6 +148,7 @@ class WsHub {
       ? {
           id: activeSession.id,
           questId: activeSession.questId,
+          label: activeSession.label ?? null,
           durationSec: activeSession.durationSec,
           startedAt: activeSession.startedAt.toISOString(),
           endsAt: activeSession.endsAt.toISOString(),
@@ -189,6 +192,8 @@ class WsHub {
         typeof parsed.payload?.questId === "string" && parsed.payload.questId
           ? parsed.payload.questId
           : null;
+      const label =
+        typeof parsed.payload?.label === "string" ? parsed.payload.label : null;
       if (!Number.isFinite(durationSec) || durationSec < 60 || durationSec > 10800) {
         return;
       }
@@ -196,7 +201,8 @@ class WsHub {
       const { session, cancelledIds } = await startFocusSession(
         userId,
         durationSec,
-        questId
+        questId,
+        label
       );
       for (const id of cancelledIds) {
         const t = this.focusTimers.get(id);
@@ -257,6 +263,7 @@ class WsHub {
     this.broadcastToUser(userId, "focus:completed", {
       sessionId,
       durationMin: result.durationMin,
+      label: result.label,
       todaySummary: result.todaySummary,
     });
 
@@ -264,7 +271,9 @@ class WsHub {
       userId,
       {
         title: "Focus Session Complete",
-        body: `+${result.durationMin}m focus recorded for today.`,
+        body: result.label
+          ? `${result.label} — +${result.durationMin}m focus recorded.`
+          : `+${result.durationMin}m focus recorded for today.`,
         url: "/",
         tag: `focus-${sessionId}`,
       },

@@ -41,6 +41,7 @@ export function createFocusSessionRecord(
   data: {
     userId: string;
     questId: string | null;
+    label: string | null;
     durationSec: number;
     startedAt: Date;
     endsAt: Date;
@@ -48,6 +49,25 @@ export function createFocusSessionRecord(
   db: DbClient = prisma
 ) {
   return db.focusSession.create({ data: { ...data, status: "RUNNING" } });
+}
+
+export function findRecentFocusSessions(
+  userId: string,
+  limit = 10,
+  db: DbClient = prisma
+) {
+  return db.focusSession.findMany({
+    where: { userId, status: "COMPLETED" },
+    orderBy: { completedAt: "desc" },
+    take: limit,
+    select: {
+      id: true,
+      label: true,
+      durationSec: true,
+      completedAt: true,
+      quest: { select: { title: true } },
+    },
+  });
 }
 
 export function findFocusSessionById(sessionId: string, db: DbClient = prisma) {

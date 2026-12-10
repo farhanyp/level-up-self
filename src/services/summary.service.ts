@@ -19,8 +19,10 @@ import {
 } from "@/lib/quest-dates";
 import {
   findActiveQuests,
+  findAllQuests,
   findQuestLogsByPeriods,
 } from "@/repositories/quest.repository";
+import { findRecentFocusSessions } from "@/repositories/focus.repository";
 import {
   findDailySummary,
   findSummariesInRange,
@@ -97,6 +99,32 @@ export async function getQuestBoardData(userId: string, activeDate: string) {
   };
 }
 
+export async function getManageQuestsData(
+  userId: string,
+  activeDate: string
+): Promise<{ activeDate: string; quests: QuestDTO[] }> {
+  const quests = await findAllQuests(userId);
+  const questDTOs: QuestDTO[] = quests.map((q) => {
+    const freq = q.frequencyType as FrequencyType;
+    const cfg = q.scheduleConfig as unknown as ScheduleConfig;
+    return {
+      id: q.id,
+      title: q.title,
+      description: q.description,
+      frequencyType: freq,
+      scheduleConfig: cfg,
+      isArchived: q.isArchived,
+      sortOrder: q.sortOrder,
+      periodKey: getPeriodKey(freq, cfg, activeDate),
+      isDueToday: isQuestDueOnDate(freq, cfg, activeDate),
+      isFlexible: isFlexibleQuest(freq, cfg),
+      completed: false,
+    };
+  });
+
+  return { activeDate, quests: questDTOs };
+}
+
 export async function getSummaryAnalyticsData(
   userId: string,
   activeDate: string
@@ -114,11 +142,12 @@ export async function getSummaryAnalyticsData(
   const monthKey = activeDate.slice(0, 7);
   const yearKey = activeDate.slice(0, 4);
 
-  const [user, summaries, quests, periodLogs] = await Promise.all([
+  const [user, summaries, quests, periodLogs, recentSessions] = await Promise.all([
     findUserProfile(userId),
     findSummariesInRange(userId, yearStart, activeDate),
     findActiveQuests(userId),
     findQuestLogsByPeriods(userId, [weekKey, monthKey, yearKey]),
+    findRecentFocusSessions(userId, 8),
   ]);
 
   const summaryMap = new Map(summaries.map((s) => [s.activeDate, s]));
@@ -200,5 +229,12 @@ export async function getSummaryAnalyticsData(
       monthly: byFlex("MONTHLY", monthKey),
       yearly: byFlex("YEARLY", yearKey),
     },
+    recentFocusSessions: recentSessions.map((s) => ({
+      id: s.id,
+      label: s.label,
+      questTitle: s.quest?.title ?? null,
+      durationMin: Math.max(1, Math.round(s.durationSec / 60)),
+      completedAt: s.completedAt ? s.completedAt.toISOString() : null,
+    })),
   };
 }

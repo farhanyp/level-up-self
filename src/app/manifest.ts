@@ -27,7 +27,8 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Today's Quests", short_name: "Quests", url: "/" },
-      { name: "Summary & Heatmap", short_name: "Summary", url: "/summary" },
+      { name: "Manage Quests", short_name: "Manage", url: "/quests" },
+      { name: "Dashboard & Heatmap", short_name: "Dashboard", url: "/dashboard" },
     ],
   };
 }

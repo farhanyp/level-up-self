@@ -9,8 +9,11 @@ import React, {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { playCompletionChime } from "@/lib/focus-audio";
 import type { TodaySummaryDTO } from "@/services/quest.service";
 import type { ActiveFocusDTO } from "@/lib/ws-hub";
+
+export const FOCUS_SOUND_STORAGE_KEY = "questlog:focus-tick-sound";
 
 interface QuestSyncedPayload {
   questId: string;
@@ -24,7 +27,11 @@ interface WsContextValue {
   activeFocus: ActiveFocusDTO | null;
   todaySummary: TodaySummaryDTO | null;
   lastQuestSync: QuestSyncedPayload | null;
-  startFocus: (durationSec: number, questId?: string | null) => void;
+  startFocus: (
+    durationSec: number,
+    questId?: string | null,
+    label?: string | null
+  ) => void;
   cancelFocus: (sessionId: string) => void;
   setTodaySummary: React.Dispatch<React.SetStateAction<TodaySummaryDTO | null>>;
 }
@@ -85,6 +92,9 @@ export function WsProvider({
         } else if (msg.event === "focus:completed") {
           setActiveFocus(null);
           setTodaySummary(msg.payload.todaySummary);
+          if (localStorage.getItem(FOCUS_SOUND_STORAGE_KEY) !== "false") {
+            playCompletionChime();
+          }
           router.refresh();
         } else if (msg.event === "system:day_changed") {
           router.refresh();
@@ -135,12 +145,16 @@ export function WsProvider({
   }, [connect]);
 
   const startFocus = useCallback(
-    (durationSec: number, questId?: string | null) => {
+    (durationSec: number, questId?: string | null, label?: string | null) => {
       if (wsRef.current?.readyState !== WebSocket.OPEN) return;
       wsRef.current.send(
         JSON.stringify({
           event: "focus:start",
-          payload: { durationSec, questId: questId ?? undefined },
+          payload: {
+            durationSec,
+            questId: questId ?? undefined,
+            label: label ?? undefined,
+          },
         })
       );
     },
