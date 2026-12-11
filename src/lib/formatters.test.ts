@@ -3,12 +3,33 @@ import {
   formatCountdown,
   formatFocusMinutes,
   formatFrequencyLabel,
+  getRemainingSeconds,
 } from "./formatters";
 
 describe("formatters", () => {
   it("formats countdown mm:ss", () => {
     expect(formatCountdown(0)).toBe("00:00");
     expect(formatCountdown(1505)).toBe("25:05");
+  });
+
+  it("computes remaining seconds compensating for client-server clock skew", () => {
+    const serverNow = Date.parse("2026-12-11T17:00:00.000Z");
+    const endsAt5m = new Date(serverNow + 5 * 60 * 1000).toISOString();
+    const endsAt15m = new Date(serverNow + 15 * 60 * 1000).toISOString();
+
+    // Client clock is 8m15s (495s) ahead of server
+    const skewedClientNow = serverNow + 495_000;
+    const clockOffsetMs = serverNow - skewedClientNow; // -495_000
+
+    expect(getRemainingSeconds(endsAt5m, clockOffsetMs, skewedClientNow)).toBe(300);
+    expect(getRemainingSeconds(endsAt15m, clockOffsetMs, skewedClientNow)).toBe(900);
+
+    // Client clock is 10m behind server
+    const slowClientNow = serverNow - 600_000;
+    expect(getRemainingSeconds(endsAt5m, serverNow - slowClientNow, slowClientNow)).toBe(300);
+
+    // Past end time clamps to 0
+    expect(getRemainingSeconds(endsAt5m, clockOffsetMs, skewedClientNow + 301_000)).toBe(0);
   });
 
   it("formats focus minutes cleanly", () => {

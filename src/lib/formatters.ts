@@ -1,5 +1,19 @@
 import type { FrequencyType, ScheduleConfig } from "./quest-dates";
 
+/**
+ * Computes remaining whole seconds until `endsAt`, compensating for client-server
+ * clock skew via `clockOffsetMs` (`serverNowMs - clientNowMs`).
+ */
+export function getRemainingSeconds(
+  endsAt: string | Date,
+  clockOffsetMs = 0,
+  nowMs = Date.now()
+): number {
+  const endsAtMs = endsAt instanceof Date ? endsAt.getTime() : new Date(endsAt).getTime();
+  if (!Number.isFinite(endsAtMs)) return 0;
+  return Math.max(0, Math.ceil((endsAtMs - (nowMs + clockOffsetMs)) / 1000));
+}
+
 export function formatCountdown(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const mins = Math.floor(safe / 60);

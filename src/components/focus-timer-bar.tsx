@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Play, Square, Volume2, VolumeX } from "lucide-react";
-import { formatCountdown } from "@/lib/formatters";
+import { formatCountdown, getRemainingSeconds } from "@/lib/formatters";
 import { playTickSound, unlockFocusAudio } from "@/lib/focus-audio";
 import { Button } from "@/components/ui/button";
 import { FOCUS_SOUND_STORAGE_KEY, useWs } from "./ws-provider";
@@ -16,7 +16,7 @@ export interface FocusQuestOption {
 }
 
 export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
-  const { activeFocus, startFocus, cancelFocus, connected } = useWs();
+  const { activeFocus, startFocus, cancelFocus, connected, clockOffsetMs } = useWs();
   const [selectedMin, setSelectedMin] = useState(25);
   const [customInput, setCustomInput] = useState("25");
   const [selectedQuestId, setSelectedQuestId] = useState("");
@@ -38,10 +38,7 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
     }
 
     const tick = () => {
-      const diff = Math.max(
-        0,
-        Math.ceil((new Date(activeFocus.endsAt).getTime() - Date.now()) / 1000)
-      );
+      const diff = getRemainingSeconds(activeFocus.endsAt, clockOffsetMs);
       setRemainingSec(diff);
 
       if (diff > 0 && lastTickedSecRef.current !== diff) {
@@ -66,7 +63,7 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
       window.removeEventListener("pointerdown", onGesture);
       window.removeEventListener("keydown", onGesture);
     };
-  }, [activeFocus, soundEnabled]);
+  }, [activeFocus, clockOffsetMs, soundEnabled]);
 
   const toggleSound = () => {
     const next = !soundEnabled;

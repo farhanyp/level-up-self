@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, useEffect, useState } from "react";
 import { BarChart3, ListChecks, PlusSquare, Settings } from "lucide-react";
-import { formatCountdown } from "@/lib/formatters";
+import { formatCountdown, getRemainingSeconds } from "@/lib/formatters";
 import { FocusTimerBar, type FocusQuestOption } from "./focus-timer-bar";
 import { useWs } from "./ws-provider";
 
@@ -57,7 +57,7 @@ export function HudShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { activeFocus, todaySummary } = useWs();
+  const { activeFocus, todaySummary, clockOffsetMs } = useWs();
   const [miniRemaining, setMiniRemaining] = useState(0);
 
   useEffect(() => {
@@ -67,18 +67,13 @@ export function HudShell({
     }
 
     const update = () => {
-      setMiniRemaining(
-        Math.max(
-          0,
-          Math.ceil((new Date(activeFocus.endsAt).getTime() - Date.now()) / 1000)
-        )
-      );
+      setMiniRemaining(getRemainingSeconds(activeFocus.endsAt, clockOffsetMs));
     };
 
     update();
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
-  }, [activeFocus, pathname]);
+  }, [activeFocus, clockOffsetMs, pathname]);
 
   return (
     <div className="min-h-screen bg-[var(--ground)] text-[var(--text)] md:flex">

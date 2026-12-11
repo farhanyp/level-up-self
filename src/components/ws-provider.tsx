@@ -25,6 +25,7 @@ interface QuestSyncedPayload {
 interface WsContextValue {
   connected: boolean;
   activeFocus: ActiveFocusDTO | null;
+  clockOffsetMs: number;
   todaySummary: TodaySummaryDTO | null;
   lastQuestSync: QuestSyncedPayload | null;
   startFocus: (
@@ -51,6 +52,7 @@ export function WsProvider({
 
   const [connected, setConnected] = useState(false);
   const [activeFocus, setActiveFocus] = useState<ActiveFocusDTO | null>(null);
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [todaySummary, setTodaySummary] = useState<TodaySummaryDTO | null>(
     initialSummary ?? null
   );
@@ -81,6 +83,12 @@ export function WsProvider({
       try {
         const msg = JSON.parse(evt.data);
         if (msg.event === "state:sync") {
+          if (typeof msg.payload.serverNow === "string") {
+            const serverMs = new Date(msg.payload.serverNow).getTime();
+            if (Number.isFinite(serverMs)) {
+              setClockOffsetMs(serverMs - Date.now());
+            }
+          }
           setActiveFocus(msg.payload.activeFocus ?? null);
           if (msg.payload.todaySummary) {
             setTodaySummary(msg.payload.todaySummary);
@@ -176,6 +184,7 @@ export function WsProvider({
       value={{
         connected,
         activeFocus,
+        clockOffsetMs,
         todaySummary,
         lastQuestSync,
         startFocus,

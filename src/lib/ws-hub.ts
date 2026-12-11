@@ -35,6 +35,7 @@ export type WsServerEvent =
       payload: {
         activeFocus: ActiveFocusDTO | null;
         todaySummary: TodaySummaryDTO;
+        serverNow: string;
       };
     }
   | {
@@ -156,17 +157,20 @@ class WsHub {
         }
       : null;
 
-    const msg = JSON.stringify({
-      event: "state:sync",
-      payload: { activeFocus, todaySummary },
-    });
+    const payload = {
+      activeFocus,
+      todaySummary,
+      serverNow: new Date().toISOString(),
+    };
 
     if (targetSocket) {
-      if (targetSocket.readyState === 1) targetSocket.send(msg);
+      if (targetSocket.readyState === 1) {
+        targetSocket.send(JSON.stringify({ event: "state:sync", payload }));
+      }
       return;
     }
 
-    this.broadcastToUser(userId, "state:sync", { activeFocus, todaySummary });
+    this.broadcastToUser(userId, "state:sync", payload);
   }
 
   private async handleClientMessage(
