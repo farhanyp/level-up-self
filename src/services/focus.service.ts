@@ -10,6 +10,11 @@ import {
   findRunningFocusIdsForUser,
   markFocusSessionCompleted,
 } from "@/repositories/focus.repository";
+import {
+  findAutoLogGrowthMetricsForQuest,
+  findGrowthLogUnique,
+  upsertGrowthLog,
+} from "@/repositories/growth.repository";
 import { upsertDailySummary } from "@/repositories/summary.repository";
 import { findUserProfile } from "@/repositories/user.repository";
 import { recomputeDailySummaryTx } from "./quest.service";
@@ -75,9 +80,26 @@ export async function completeFocusSession(
       tx
     );
 
+    if (session.questId) {
+      const autoMetrics = await findAutoLogGrowthMetricsForQuest(
+        userId,
+        session.questId,
+        tx
+      );
+      for (const metric of autoMetrics) {
+        const existing = await findGrowthLogUnique(metric.id, activeDate, tx);
+        const nextValue = (existing?.value ?? 0) + durationMin;
+        const note = existing?.note ?? "Auto-logged from Focus Timer";
+        await upsertGrowthLog(userId, metric.id, activeDate, nextValue, note, tx);
+      }
+    }
+
     const todaySummary = await recomputeDailySummaryTx(tx, userId, activeDate);
     return { label: session.label, todaySummary };
   });
 
-  return result ? { durationMin, label: result.label, todaySummary: result.todaySummary } : null;
+  return result
+    ? { durationMin, label: result.label, todaySummary: result.todaySummary }
+    : null;
 }
+

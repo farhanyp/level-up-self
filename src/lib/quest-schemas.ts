@@ -24,22 +24,83 @@ export const scheduleConfigSchema = z.union([
   }),
 ]);
 
-export const createQuestSchema = z.object({
-  title: z.string().trim().min(1).max(120),
-  description: z.string().trim().max(400).optional(),
-  frequencyType: z.enum([
-    "DAILY",
-    "EVERY_N_DAYS",
-    "WEEKLY",
-    "MONTHLY",
-    "YEARLY",
-  ]),
-  scheduleConfig: scheduleConfigSchema,
-});
+export const createQuestSchema = z
+  .object({
+    title: z.string().trim().min(1).max(120),
+    description: z.string().trim().max(400).optional(),
+    category: z.enum(["BASELINE", "DISCIPLINE"]).default("DISCIPLINE"),
+    frequencyType: z.enum([
+      "DAILY",
+      "EVERY_N_DAYS",
+      "WEEKLY",
+      "MONTHLY",
+      "YEARLY",
+    ]),
+    scheduleConfig: scheduleConfigSchema,
+  })
+  .superRefine((data, ctx) => {
+    const cfg = data.scheduleConfig as Record<string, unknown>;
+    const fail = (message: string) =>
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["scheduleConfig"],
+        message,
+      });
 
-export const updateQuestSchema = createQuestSchema.extend({
-  id: z.string().min(1),
-});
+    switch (data.frequencyType) {
+      case "DAILY":
+        if (Object.keys(cfg).length > 0) fail("DAILY schedule must be empty");
+        break;
+      case "EVERY_N_DAYS":
+        if (
+          typeof cfg.intervalDays !== "number" ||
+          typeof cfg.anchorDate !== "string"
+        ) {
+          fail("EVERY_N_DAYS requires intervalDays and anchorDate");
+        }
+        break;
+      case "WEEKLY":
+        if (cfg.mode !== "FLEXIBLE" && !Array.isArray(cfg.daysOfWeek)) {
+          fail("WEEKLY requires FLEXIBLE or SPECIFIC_DAYS with daysOfWeek");
+        }
+        break;
+      case "MONTHLY":
+        if (cfg.mode !== "FLEXIBLE" && typeof cfg.dayOfMonth !== "number") {
+          fail("MONTHLY requires FLEXIBLE or SPECIFIC_DATE with dayOfMonth");
+        }
+        break;
+      case "YEARLY":
+        if (
+          cfg.mode !== "FLEXIBLE" &&
+          (typeof cfg.month !== "number" || typeof cfg.day !== "number")
+        ) {
+          fail("YEARLY requires FLEXIBLE or SPECIFIC_DATE with month and day");
+        }
+        break;
+    }
+  });
+
+export const updateQuestSchema = z
+  .object({
+    id: z.string().min(1),
+    title: z.string().trim().min(1).max(120),
+    description: z.string().trim().max(400).optional(),
+    category: z.enum(["BASELINE", "DISCIPLINE"]).default("DISCIPLINE"),
+    frequencyType: z.enum([
+      "DAILY",
+      "EVERY_N_DAYS",
+      "WEEKLY",
+      "MONTHLY",
+      "YEARLY",
+    ]),
+    scheduleConfig: scheduleConfigSchema,
+  })
+  .superRefine((data, ctx) => {
+    const res = createQuestSchema.safeParse(data);
+    if (!res.success) {
+      for (const issue of res.error.issues) ctx.addIssue(issue);
+    }
+  });
 
 export const preferencesSchema = z.object({
   timezone: z.string().min(1).max(80),
@@ -49,3 +110,4 @@ export const preferencesSchema = z.object({
 export type CreateQuestInput = z.infer<typeof createQuestSchema>;
 export type UpdateQuestInput = z.infer<typeof updateQuestSchema>;
 export type PreferencesInput = z.infer<typeof preferencesSchema>;
+

@@ -54,3 +54,22 @@ export function formatFrequencyLabel(
         : "Yearly";
   }
 }
+
+export function formatMetricNumber(value: number): string {
+  const rounded = Number(value.toFixed(2));
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+}
+
+export function formatMetricValue(value: number, unit: string): string {
+  const cleanUnit = unit.trim();
+  return cleanUnit ? `${formatMetricNumber(value)} ${cleanUnit}` : formatMetricNumber(value);
+}
+
+export function formatSignedDelta(delta: number, unit: string): string {
+  const rounded = Number(delta.toFixed(2));
+  const prefix = rounded > 0 ? "+" : rounded < 0 ? "−" : "";
+  const formatted = formatMetricNumber(Math.abs(rounded));
+  const cleanUnit = unit.trim();
+  return cleanUnit ? `${prefix}${formatted} ${cleanUnit}` : `${prefix}${formatted}`;
+}
+

@@ -51,6 +51,21 @@ export function findQuestLogsByPeriods(
   });
 }
 
+export function findQuestLogsInDateRange(
+  userId: string,
+  gteDate: string,
+  lteDate: string,
+  db: DbClient = prisma
+) {
+  return db.questLog.findMany({
+    where: {
+      userId,
+      periodKey: { gte: gteDate, lte: lteDate },
+    },
+    select: { questId: true, periodKey: true },
+  });
+}
+
 export function findQuestLogUnique(
   questId: string,
   periodKey: string,

@@ -31,6 +31,9 @@ export function QuestFormModal({
   const cfg = (initialQuest?.scheduleConfig ?? {}) as Record<string, unknown>;
   const [title, setTitle] = useState(initialQuest?.title ?? "");
   const [description, setDescription] = useState(initialQuest?.description ?? "");
+  const [category, setCategory] = useState<"BASELINE" | "DISCIPLINE">(
+    initialQuest?.category ?? "DISCIPLINE"
+  );
   const [freq, setFreq] = useState<FrequencyType>(
     initialQuest?.frequencyType ?? "DAILY"
   );
@@ -95,6 +98,7 @@ export function QuestFormModal({
     const payload = {
       title,
       description: description || undefined,
+      category,
       frequencyType: freq,
       scheduleConfig: buildSchedule(),
     };
@@ -144,21 +148,39 @@ export function QuestFormModal({
           />
         </div>
 
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-            Frequency
-          </label>
-          <select
-            value={freq}
-            onChange={(e) => setFreq(e.target.value as FrequencyType)}
-            className={inputClass}
-          >
-            <option value="DAILY">Daily</option>
-            <option value="EVERY_N_DAYS">Every N days</option>
-            <option value="WEEKLY">Weekly</option>
-            <option value="MONTHLY">Monthly</option>
-            <option value="YEARLY">Yearly</option>
-          </select>
+        <div className="grid grid-cols-2 gap-2.5">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
+              Category
+            </label>
+            <select
+              value={category}
+              onChange={(e) =>
+                setCategory(e.target.value as "BASELINE" | "DISCIPLINE")
+              }
+              className={inputClass}
+            >
+              <option value="DISCIPLINE">Discipline</option>
+              <option value="BASELINE">Daily basics</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
+              Frequency
+            </label>
+            <select
+              value={freq}
+              onChange={(e) => setFreq(e.target.value as FrequencyType)}
+              className={inputClass}
+            >
+              <option value="DAILY">Daily</option>
+              <option value="EVERY_N_DAYS">Every N days</option>
+              <option value="WEEKLY">Weekly</option>
+              <option value="MONTHLY">Monthly</option>
+              <option value="YEARLY">Yearly</option>
+            </select>
+          </div>
         </div>
 
         {freq === "EVERY_N_DAYS" && (

@@ -3,6 +3,8 @@ import {
   formatCountdown,
   formatFocusMinutes,
   formatFrequencyLabel,
+  formatMetricValue,
+  formatSignedDelta,
   getRemainingSeconds,
 } from "./formatters";
 
@@ -49,5 +51,13 @@ describe("formatters", () => {
     expect(formatFrequencyLabel("WEEKLY", { mode: "FLEXIBLE" })).toBe(
       "Weekly · Flexible"
     );
+  });
+
+  it("formats metric values and signed deltas with true minus", () => {
+    expect(formatMetricValue(76.25, "kg")).toBe("76.25 kg");
+    expect(formatMetricValue(30, "min")).toBe("30 min");
+    expect(formatSignedDelta(15, "min")).toBe("+15 min");
+    expect(formatSignedDelta(-1.8, "kg")).toBe("−1.8 kg");
+    expect(formatSignedDelta(0, "kg")).toBe("0 kg");
   });
 });

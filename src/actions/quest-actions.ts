@@ -31,6 +31,12 @@ async function requireUser() {
 function revalidateUser(userId: string) {
   updateTag(`quests-${userId}`);
   updateTag(`summary-${userId}`);
+  updateTag(`growth-${userId}`);
+}
+
+export async function refreshUserCacheAction() {
+  const user = await requireUser();
+  revalidateUser(user.id);
 }
 
 export async function createQuestAction(input: CreateQuestInput) {
@@ -84,3 +90,4 @@ export async function updatePreferencesAction(input: PreferencesInput) {
   await saveUserPreferences(user.id, data);
   revalidateUser(user.id);
 }
+

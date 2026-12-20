@@ -83,3 +83,20 @@ export function markFocusSessionCompleted(
     data: { status: "COMPLETED", completedAt: new Date() },
   });
 }
+
+export function findFocusMinutesByQuestSince(
+  userId: string,
+  sinceDate: Date,
+  db: DbClient = prisma
+) {
+  return db.focusSession.findMany({
+    where: {
+      userId,
+      status: "COMPLETED",
+      questId: { not: null },
+      completedAt: { gte: sinceDate },
+    },
+    select: { questId: true, durationSec: true, completedAt: true },
+  });
+}
+

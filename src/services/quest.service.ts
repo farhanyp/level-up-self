@@ -1,11 +1,11 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { computeStreaks } from "@/lib/analytics";
 import { prisma } from "@/lib/prisma";
 import {
   FrequencyType,
   ScheduleConfig,
   getActiveDate,
   getPeriodKey,
-  getPreviousDate,
   isQuestDueOnDate,
 } from "@/lib/quest-dates";
 import type { CreateQuestInput, UpdateQuestInput } from "@/lib/quest-schemas";
@@ -46,11 +46,10 @@ export async function recomputeDailySummaryTx(
   userId: string,
   activeDate: string
 ): Promise<TodaySummaryDTO> {
-  const [quests, logs, existingSummary, user] = await Promise.all([
+  const [quests, logs, existingSummary] = await Promise.all([
     findActiveQuests(userId, tx),
     findQuestLogsByPeriods(userId, [activeDate], tx),
     findDailySummary(userId, activeDate, tx),
-    findUserProfile(userId, tx),
   ]);
 
   const dueQuestIds = new Set(
@@ -85,24 +84,16 @@ export async function recomputeDailySummaryTx(
   );
 
   const recentSummaries = await findRecentSummaries(userId, activeDate, 400, tx);
-  const summaryMap = new Map(recentSummaries.map((s) => [s.activeDate, s]));
+  const { currentStreak, longestStreak } = computeStreaks(
+    recentSummaries,
+    activeDate
+  );
   const todayQualified = summary.isDailyClear || summary.isRestDay;
-  let cursor = todayQualified ? activeDate : getPreviousDate(activeDate);
-  let streak = 0;
-
-  while (true) {
-    const entry = summaryMap.get(cursor);
-    if (!entry || (!entry.isDailyClear && !entry.isRestDay)) break;
-    streak += 1;
-    cursor = getPreviousDate(cursor);
-  }
-
-  const longestStreak = Math.max(user.longestStreak, streak);
 
   await updateUserStreak(
     userId,
     {
-      currentStreak: streak,
+      currentStreak,
       longestStreak,
       lastClearDate: todayQualified ? activeDate : undefined,
     },
@@ -116,7 +107,7 @@ export async function recomputeDailySummaryTx(
     focusMinutes: summary.focusMinutes,
     isDailyClear: summary.isDailyClear,
     isRestDay: summary.isRestDay,
-    currentStreak: streak,
+    currentStreak,
     longestStreak,
   };
 }
@@ -128,6 +119,7 @@ export async function createQuest(userId: string, data: CreateQuestInput) {
         userId,
         title: data.title,
         description: data.description || null,
+        category: data.category,
         frequencyType: data.frequencyType,
         scheduleConfig: data.scheduleConfig,
       },
@@ -148,6 +140,7 @@ export async function updateQuest(userId: string, data: UpdateQuestInput) {
       {
         title: data.title,
         description: data.description || null,
+        category: data.category,
         frequencyType: data.frequencyType,
         scheduleConfig: data.scheduleConfig,
       },

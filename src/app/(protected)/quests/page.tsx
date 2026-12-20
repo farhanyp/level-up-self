@@ -16,7 +16,11 @@ async function ManageQuestsContent() {
   const data = await getCachedManageQuests(session.user.id, activeDate);
 
   return (
-    <QuestManager initialQuests={data.quests} activeDate={data.activeDate} />
+    <QuestManager
+      initialQuests={data.quests}
+      initialGrowthMetrics={data.growthMetrics}
+      activeDate={data.activeDate}
+    />
   );
 }
 

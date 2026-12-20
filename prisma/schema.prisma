@@ -15,6 +15,16 @@ enum FrequencyType {
   YEARLY
 }
 
+enum QuestCategory {
+  BASELINE
+  DISCIPLINE
+}
+
+enum GrowthDirection {
+  UP
+  DOWN
+}
+
 enum FocusStatus {
   RUNNING
   COMPLETED
@@ -40,6 +50,8 @@ model User {
   quests            Quest[]
   questLogs         QuestLog[]
   dailySummaries    DailySummary[]
+  growthMetrics     GrowthMetric[]
+  growthLogs        GrowthLog[]
   focusSessions     FocusSession[]
   pushSubscriptions PushSubscription[]
 
@@ -99,6 +111,7 @@ model Quest {
   user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   title          String
   description    String?
+  category       QuestCategory @default(DISCIPLINE)
   frequencyType  FrequencyType
   scheduleConfig Json
   isArchived     Boolean       @default(false)
@@ -108,6 +121,7 @@ model Quest {
 
   logs          QuestLog[]
   focusSessions FocusSession[]
+  growthMetrics GrowthMetric[]
 
   @@index([userId, isArchived, sortOrder])
   @@map("quests")
@@ -141,6 +155,47 @@ model DailySummary {
 
   @@unique([userId, activeDate])
   @@map("daily_summaries")
+}
+
+model GrowthMetric {
+  id            String          @id @default(cuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String
+  unit          String
+  description   String?
+  direction     GrowthDirection @default(UP)
+  startValue    Float?
+  targetValue   Float?
+  linkedQuestId String?
+  linkedQuest   Quest?          @relation(fields: [linkedQuestId], references: [id], onDelete: SetNull)
+  autoLogFocus  Boolean         @default(false)
+  isArchived    Boolean         @default(false)
+  sortOrder     Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  logs GrowthLog[]
+
+  @@index([userId, isArchived, sortOrder])
+  @@index([userId, linkedQuestId, autoLogFocus])
+  @@map("growth_metrics")
+}
+
+model GrowthLog {
+  id         String       @id @default(cuid())
+  metricId   String
+  metric     GrowthMetric @relation(fields: [metricId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeDate String
+  value      Float
+  note       String?
+  recordedAt DateTime     @default(now())
+
+  @@unique([metricId, activeDate])
+  @@index([userId, activeDate])
+  @@map("growth_logs")
 }
 
 model FocusSession {

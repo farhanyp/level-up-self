@@ -18,6 +18,7 @@ async function QuestBoardContent() {
   return (
     <QuestBoard
       initialQuests={data.quests}
+      initialGrowthMetrics={data.growthMetrics}
       initialSummary={data.todaySummary}
       activeDate={data.activeDate}
       resetHour={user.dailyResetHour}

@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { refreshUserCacheAction } from "@/actions/quest-actions";
 import { playCompletionChime } from "@/lib/focus-audio";
 import type { TodaySummaryDTO } from "@/services/quest.service";
 import type { ActiveFocusDTO } from "@/lib/ws-hub";
@@ -103,9 +104,9 @@ export function WsProvider({
           if (localStorage.getItem(FOCUS_SOUND_STORAGE_KEY) !== "false") {
             playCompletionChime();
           }
-          router.refresh();
+          void refreshUserCacheAction().finally(() => router.refresh());
         } else if (msg.event === "system:day_changed") {
-          router.refresh();
+          void refreshUserCacheAction().finally(() => router.refresh());
         }
       } catch {
         // Ignore malformed packets
