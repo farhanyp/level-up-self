@@ -2,20 +2,61 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, useEffect, useState } from "react";
-import { BarChart3, ListChecks, PlusSquare, Settings } from "lucide-react";
+import {
+  Activity,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  BarChart3,
+  ListChecks,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PlusSquare,
+  Settings,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { formatCountdown, getRemainingSeconds } from "@/lib/formatters";
 import { FocusTimerBar, type FocusQuestOption } from "./focus-timer-bar";
 import { useWs } from "./ws-provider";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Quests", icon: ListChecks },
-  { href: "/quests", label: "Manage", icon: PlusSquare },
-  { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
-  { href: "/settings", label: "Settings", icon: Settings },
+interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
+}
+
+// Grouped by domain so future modules (e.g. Finance, Training) append here cleanly.
+const NAV_GROUPS: NavGroup[] = [
+  {
+    id: "discipline",
+    label: "Discipline",
+    items: [
+      { href: "/", label: "Quests", icon: ListChecks },
+      { href: "/quests", label: "Manage", icon: PlusSquare },
+      { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
+    ],
+  },
+  {
+    id: "system",
+    label: "System",
+    items: [{ href: "/settings", label: "Settings", icon: Settings }],
+  },
 ];
 
-function BrandMark() {
+const SIDEBAR_COLLAPSED_KEY = "questlog:sidebar-collapsed";
+
+function BrandMark({ showLabel = true }: { showLabel?: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-2.5">
       <svg
@@ -24,6 +65,7 @@ function BrandMark() {
         viewBox="0 0 24 24"
         fill="none"
         aria-hidden="true"
+        className="shrink-0"
       >
         <rect
           x="2.5"
@@ -42,10 +84,120 @@ function BrandMark() {
           strokeLinejoin="round"
         />
       </svg>
-      <span className="text-sm font-semibold tracking-tight text-[var(--text)]">
-        QuestLog
-      </span>
+      {showLabel && (
+        <span className="text-sm font-semibold tracking-tight text-[var(--text)]">
+          QuestLog
+        </span>
+      )}
     </Link>
+  );
+}
+
+function SidebarNavContent({
+  pathname,
+  collapsed,
+  miniRemaining,
+  activeFocus,
+  activeDate,
+  currentStreak,
+  onNavigate,
+}: {
+  pathname: string;
+  collapsed: boolean;
+  miniRemaining: number;
+  activeFocus: ReturnType<typeof useWs>["activeFocus"];
+  activeDate: string | undefined;
+  currentStreak: number;
+  onNavigate?: () => void;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col justify-between">
+      <nav aria-label="Main navigation" className="space-y-5">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.id} className="space-y-1">
+            {!collapsed && (
+              <div className="px-2.5 pb-1 text-xs font-medium text-[var(--faint)]">
+                {group.label}
+              </div>
+            )}
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onNavigate}
+                  title={collapsed ? item.label : undefined}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex h-9 items-center rounded-lg text-sm font-medium transition-colors ${
+                    collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+                  } ${
+                    active
+                      ? "bg-[var(--surface)] text-[var(--text)]"
+                      : "text-[var(--faint)] hover:text-[var(--muted)]"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+
+      <div className="space-y-3 border-t border-[var(--border)] pt-4 text-xs">
+        {activeFocus && pathname !== "/" && (
+          <Link
+            href="/"
+            onClick={onNavigate}
+            title={
+              collapsed
+                ? `Focus active: ${formatCountdown(miniRemaining)}`
+                : undefined
+            }
+            className={`block rounded-lg bg-[var(--surface)] transition-colors hover:bg-[var(--raised)] ${
+              collapsed ? "px-1 py-2 text-center" : "px-2.5 py-2"
+            }`}
+          >
+            {collapsed ? (
+              <span className="num font-medium text-[var(--accent)]">
+                {formatCountdown(miniRemaining)}
+              </span>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[var(--muted)]">Focus active</span>
+                  <span className="num font-medium text-[var(--accent)]">
+                    {formatCountdown(miniRemaining)}
+                  </span>
+                </div>
+                {activeFocus.label && (
+                  <p className="mt-0.5 truncate text-[var(--faint)]">
+                    {activeFocus.label}
+                  </p>
+                )}
+              </>
+            )}
+          </Link>
+        )}
+
+        <div
+          className={`flex items-center text-[var(--faint)] ${
+            collapsed ? "justify-center" : "justify-between px-1"
+          }`}
+        >
+          {!collapsed && <span className="num">{activeDate ?? "—"}</span>}
+          <span
+            className="num font-medium text-[var(--text)]"
+            title={collapsed ? `${currentStreak}d streak` : undefined}
+          >
+            {collapsed ? `${currentStreak}d` : `${currentStreak}d streak`}
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -59,6 +211,35 @@ export function HudShell({
   const pathname = usePathname();
   const { activeFocus, todaySummary, clockOffsetMs } = useWs();
   const [miniRemaining, setMiniRemaining] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const drawerRef = useRef<HTMLDialogElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const drawerOpenRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true") {
+        setCollapsed(true);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // Ignore storage access errors
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!activeFocus || pathname === "/") {
@@ -75,86 +256,217 @@ export function HudShell({
     return () => clearInterval(id);
   }, [activeFocus, clockOffsetMs, pathname]);
 
+  const closeDrawer = useCallback(() => {
+    const dialog = drawerRef.current;
+    const scroller = scrollerRef.current;
+    if (!dialog?.open || !scroller) return;
+    scroller.scrollTo({ left: scroller.offsetWidth, behavior: "auto" });
+  }, []);
+
+  const openDrawer = useCallback(async () => {
+    const dialog = drawerRef.current;
+    const scroller = scrollerRef.current;
+    if (!dialog || !scroller || dialog.open) return;
+
+    dialog.showModal();
+    if (!CSS.supports("scroll-initial-target", "nearest")) {
+      scroller.scrollTo({ left: scroller.offsetWidth, behavior: "instant" });
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r))
+      );
+    }
+    scroller.scrollTo({ left: 0, behavior: "auto" });
+  }, []);
+
+  // Track drawer visibility via IntersectionObserver so swipe, Esc, and button close converge.
+  useEffect(() => {
+    const dialog = drawerRef.current;
+    const scroller = scrollerRef.current;
+    const sheet = sheetRef.current;
+    if (!dialog || !scroller || !sheet) return;
+
+    const threshold = Math.max(0.001, 1 / Math.max(1, window.innerWidth));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.at(-1);
+        if (!entry) return;
+        if (entry.intersectionRatio < threshold && dialog.open) {
+          dialog.close();
+          drawerOpenRef.current = false;
+          setDrawerOpen(false);
+        } else if (entry.intersectionRatio >= 0.99) {
+          drawerOpenRef.current = true;
+          setDrawerOpen(true);
+        }
+      },
+      { root: dialog, threshold: [threshold, 0.99] }
+    );
+    observer.observe(sheet);
+
+    const supportsScrollTimeline = CSS.supports("animation-timeline: scroll()");
+    const onScroll = () => {
+      const width = sheet.offsetWidth || 1;
+      const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / width));
+      dialog.style.setProperty("--drawer-backdrop", String(ratio));
+    };
+    if (!supportsScrollTimeline) {
+      scroller.addEventListener("scroll", onScroll, { passive: true });
+    }
+
+    const onCancel = (e: Event) => {
+      if (e.cancelable) {
+        e.preventDefault();
+        closeDrawer();
+      }
+    };
+    const onClose = () => {
+      drawerOpenRef.current = false;
+      setDrawerOpen(false);
+    };
+
+    dialog.addEventListener("cancel", onCancel);
+    dialog.addEventListener("close", onClose);
+
+    return () => {
+      observer.disconnect();
+      if (!supportsScrollTimeline) {
+        scroller.removeEventListener("scroll", onScroll);
+      }
+      dialog.removeEventListener("cancel", onCancel);
+      dialog.removeEventListener("close", onClose);
+    };
+  }, [closeDrawer]);
+
+  // Close drawer automatically when resizing into desktop layout.
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onChange = (e: MediaQueryListEvent) => {
+      if (e.matches && drawerRef.current?.open) {
+        drawerRef.current.close();
+      }
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  const currentStreak = todaySummary?.currentStreak ?? 0;
+
   return (
     <div className="min-h-screen bg-[var(--ground)] text-[var(--text)] md:flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-56 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-[var(--border)] md:bg-[var(--ground)] md:px-4 md:py-5">
-        <div className="space-y-6">
-          <div className="px-2">
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        aria-label="Sidebar"
+        className={`hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-[var(--border)] md:bg-[var(--ground)] md:py-5 md:transition-[width] md:duration-200 motion-reduce:md:transition-none ${
+          collapsed ? "md:w-16 md:px-2" : "md:w-56 md:px-4"
+        }`}
+      >
+        <div
+          className={`mb-6 flex items-center ${
+            collapsed ? "flex-col gap-3" : "justify-between px-1"
+          }`}
+        >
+          <BrandMark showLabel={!collapsed} />
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--faint)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+
+        <SidebarNavContent
+          pathname={pathname}
+          collapsed={collapsed}
+          miniRemaining={miniRemaining}
+          activeFocus={activeFocus}
+          activeDate={todaySummary?.activeDate}
+          currentStreak={currentStreak}
+        />
+      </aside>
+
+      {/* Mobile Compact Header with Drawer Trigger */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--ground)] md:hidden">
+        <div className="flex h-12 items-center justify-between px-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void openDrawer()}
+              aria-label="Open navigation menu"
+              aria-expanded={drawerOpen}
+              aria-controls="mobile-nav-drawer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
             <BrandMark />
           </div>
 
-          <nav aria-label="Main navigation" className="space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-[var(--surface)] text-[var(--text)]"
-                      : "text-[var(--faint)] hover:text-[var(--muted)]"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="space-y-3 border-t border-[var(--border)] px-2 pt-4 text-xs">
-          {activeFocus && pathname !== "/" && (
-            <Link
-              href="/"
-              className="block rounded-lg bg-[var(--surface)] px-2.5 py-2 transition-colors hover:bg-[var(--raised)]"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--muted)]">Focus active</span>
-                <span className="num font-medium text-[var(--accent)]">
-                  {formatCountdown(miniRemaining)}
-                </span>
-              </div>
-              {activeFocus.label && (
-                <p className="mt-0.5 truncate text-[var(--faint)]">
-                  {activeFocus.label}
-                </p>
-              )}
-            </Link>
-          )}
-
-          <div className="flex items-center justify-between text-[var(--faint)]">
-            <span className="num">{todaySummary?.activeDate ?? "—"}</span>
-            <span className="num font-medium text-[var(--text)]">
-              {todaySummary?.currentStreak ?? 0}d streak
-            </span>
-          </div>
-        </div>
-      </aside>
-
-      {/* Mobile Header */}
-      <header className="border-b border-[var(--border)] bg-[var(--ground)] md:hidden">
-        <div className="flex h-12 items-center justify-between px-4">
-          <BrandMark />
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex items-center gap-3 pr-1 text-xs">
             {activeFocus && pathname !== "/" && (
               <Link href="/" className="num font-medium text-[var(--accent)]">
                 {formatCountdown(miniRemaining)}
               </Link>
             )}
             <span className="num font-medium text-[var(--text)]">
-              {todaySummary?.currentStreak ?? 0}d streak
+              {currentStreak}d streak
             </span>
           </div>
         </div>
       </header>
 
+      {/* Mobile Slide-in Navigation Drawer */}
+      <dialog
+        ref={drawerRef}
+        id="mobile-nav-drawer"
+        aria-label="Navigation menu"
+        className="nav-drawer md:hidden"
+        onClick={(e) => {
+          if (sheetRef.current && !sheetRef.current.contains(e.target as Node)) {
+            closeDrawer();
+          }
+        }}
+      >
+        <div ref={scrollerRef} className="nav-drawer-scroller">
+          <div ref={sheetRef} className="nav-drawer-sheet gap-6 px-4 py-4">
+            <div className="flex items-center justify-between px-1">
+              <BrandMark />
+              <button
+                type="button"
+                autoFocus
+                onClick={closeDrawer}
+                aria-label="Close navigation menu"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--faint)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <SidebarNavContent
+              pathname={pathname}
+              collapsed={false}
+              miniRemaining={miniRemaining}
+              activeFocus={activeFocus}
+              activeDate={todaySummary?.activeDate}
+              currentStreak={currentStreak}
+              onNavigate={() => {
+                if (drawerOpenRef.current) closeDrawer();
+              }}
+            />
+          </div>
+        </div>
+      </dialog>
+
       {/* Main Content */}
       <div className="min-w-0 flex-1">
-        <div className="mx-auto flex max-w-4xl flex-col gap-5 px-4 pb-24 pt-5 md:px-8 md:py-7">
+        <div className="mx-auto flex max-w-4xl flex-col gap-5 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-5 md:px-8 md:py-7">
           <Activity mode={pathname === "/" ? "visible" : "hidden"}>
             <FocusTimerBar quests={focusQuests} />
           </Activity>
@@ -162,31 +474,6 @@ export function HudShell({
           <main className="flex-1">{children}</main>
         </div>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      <nav
-        aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--ground)] pb-[env(safe-area-inset-bottom)] md:hidden"
-      >
-        <div className="mx-auto grid max-w-md grid-cols-4">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium ${
-                  active ? "text-[var(--text)]" : "text-[var(--faint)]"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
     </div>
   );
 }
