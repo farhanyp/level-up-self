@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, LogOut } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
+import { parseStringToInt, sanitizeIntInput } from "@/lib/formatters";
 import { updatePreferencesAction } from "@/actions/quest-actions";
 import { Button } from "@/components/ui/button";
 
@@ -29,16 +30,24 @@ export function SettingsPanel({
 }) {
   const router = useRouter();
   const [timezone, setTimezone] = useState(initialTimezone);
-  const [dailyResetHour, setDailyResetHour] = useState(initialResetHour);
+  const [dailyResetHour, setDailyResetHour] = useState(
+    String(initialResetHour)
+  );
   const [status, setStatus] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     startTransition(async () => {
-      await updatePreferencesAction({ timezone, dailyResetHour });
-      setStatus("Cycle preferences saved.");
-      router.refresh();
+      try {
+        await updatePreferencesAction({ timezone, dailyResetHour });
+        setStatus("Cycle preferences saved.");
+        router.refresh();
+      } catch (err) {
+        setStatus(
+          err instanceof Error ? err.message : "Failed to save preferences."
+        );
+      }
     });
   };
 
@@ -79,8 +88,12 @@ export function SettingsPanel({
     router.push("/login");
   };
 
-  const resetLabel = `${String(dailyResetHour).padStart(2, "0")}:00`;
-  const reminderHour = `${String((dailyResetHour + 22) % 24).padStart(2, "0")}:00`;
+  const parsedResetHour = Math.max(
+    0,
+    Math.min(23, parseStringToInt(dailyResetHour) ?? initialResetHour)
+  );
+  const resetLabel = `${String(parsedResetHour).padStart(2, "0")}:00`;
+  const reminderHour = `${String((parsedResetHour + 22) % 24).padStart(2, "0")}:00`;
 
   return (
     <div className="space-y-8">
@@ -127,11 +140,13 @@ export function SettingsPanel({
               Daily reset hour (0–23)
             </label>
             <input
-              type="number"
-              min={0}
-              max={23}
+              type="text"
+              inputMode="numeric"
+              required
               value={dailyResetHour}
-              onChange={(e) => setDailyResetHour(Number(e.target.value))}
+              onChange={(e) =>
+                setDailyResetHour(sanitizeIntInput(e.target.value))
+              }
               className="num h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text)]"
             />
           </div>

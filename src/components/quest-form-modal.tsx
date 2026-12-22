@@ -2,6 +2,10 @@
 
 import { useState, useTransition } from "react";
 import type { QuestDTO } from "@/lib/cached-queries";
+import {
+  parseStringToInt,
+  sanitizeIntInput,
+} from "@/lib/formatters";
 import type { FrequencyType, ScheduleConfig } from "@/lib/quest-dates";
 import { createQuestAction, updateQuestAction } from "@/actions/quest-actions";
 import { Button } from "@/components/ui/button";
@@ -38,7 +42,7 @@ export function QuestFormModal({
     initialQuest?.frequencyType ?? "DAILY"
   );
   const [intervalDays, setIntervalDays] = useState(
-    typeof cfg.intervalDays === "number" ? cfg.intervalDays : 3
+    typeof cfg.intervalDays === "number" ? String(cfg.intervalDays) : "3"
   );
   const [weeklyMode, setWeeklyMode] = useState<"SPECIFIC_DAYS" | "FLEXIBLE">(
     cfg.mode === "SPECIFIC_DAYS" ? "SPECIFIC_DAYS" : "FLEXIBLE"
@@ -52,7 +56,7 @@ export function QuestFormModal({
       : "FLEXIBLE"
   );
   const [dayOfMonth, setDayOfMonth] = useState(
-    typeof cfg.dayOfMonth === "number" ? cfg.dayOfMonth : 1
+    typeof cfg.dayOfMonth === "number" ? String(cfg.dayOfMonth) : "1"
   );
   const [yearlyMode, setYearlyMode] = useState<"SPECIFIC_DATE" | "FLEXIBLE">(
     cfg.mode === "SPECIFIC_DATE" && typeof cfg.month === "number"
@@ -60,10 +64,10 @@ export function QuestFormModal({
       : "FLEXIBLE"
   );
   const [yearlyMonth, setYearlyMonth] = useState(
-    typeof cfg.month === "number" ? cfg.month : 1
+    typeof cfg.month === "number" ? String(cfg.month) : "1"
   );
   const [yearlyDay, setYearlyDay] = useState(
-    typeof cfg.day === "number" ? cfg.day : 1
+    typeof cfg.day === "number" ? String(cfg.day) : "1"
   );
   const [isPending, startTransition] = useTransition();
 
@@ -71,7 +75,10 @@ export function QuestFormModal({
     if (freq === "EVERY_N_DAYS") {
       const anchorDate =
         typeof cfg.anchorDate === "string" ? cfg.anchorDate : activeDate;
-      return { intervalDays, anchorDate };
+      return {
+        intervalDays: parseStringToInt(intervalDays) ?? 3,
+        anchorDate,
+      };
     }
     if (freq === "WEEKLY") {
       return weeklyMode === "FLEXIBLE"
@@ -81,12 +88,16 @@ export function QuestFormModal({
     if (freq === "MONTHLY") {
       return monthlyMode === "FLEXIBLE"
         ? { mode: "FLEXIBLE" }
-        : { mode: "SPECIFIC_DATE", dayOfMonth };
+        : { mode: "SPECIFIC_DATE", dayOfMonth: parseStringToInt(dayOfMonth) ?? 1 };
     }
     if (freq === "YEARLY") {
       return yearlyMode === "FLEXIBLE"
         ? { mode: "FLEXIBLE" }
-        : { mode: "SPECIFIC_DATE", month: yearlyMonth, day: yearlyDay };
+        : {
+            mode: "SPECIFIC_DATE",
+            month: parseStringToInt(yearlyMonth) ?? 1,
+            day: parseStringToInt(yearlyDay) ?? 1,
+          };
     }
     return {};
   };
@@ -189,11 +200,11 @@ export function QuestFormModal({
               Repeat every (days)
             </label>
             <input
-              type="number"
-              min={1}
-              max={365}
+              type="text"
+              inputMode="numeric"
+              required
               value={intervalDays}
-              onChange={(e) => setIntervalDays(Number(e.target.value))}
+              onChange={(e) => setIntervalDays(sanitizeIntInput(e.target.value))}
               className={`num ${inputClass}`}
             />
           </div>
@@ -255,11 +266,11 @@ export function QuestFormModal({
             </select>
             {monthlyMode === "SPECIFIC_DATE" && (
               <input
-                type="number"
-                min={1}
-                max={31}
+                type="text"
+                inputMode="numeric"
+                required
                 value={dayOfMonth}
-                onChange={(e) => setDayOfMonth(Number(e.target.value))}
+                onChange={(e) => setDayOfMonth(sanitizeIntInput(e.target.value))}
                 className={`num ${inputClass}`}
               />
             )}
@@ -281,21 +292,21 @@ export function QuestFormModal({
             {yearlyMode === "SPECIFIC_DATE" && (
               <div className="grid grid-cols-2 gap-2">
                 <input
-                  type="number"
-                  min={1}
-                  max={12}
+                  type="text"
+                  inputMode="numeric"
+                  required
                   placeholder="Month (1-12)"
                   value={yearlyMonth}
-                  onChange={(e) => setYearlyMonth(Number(e.target.value))}
+                  onChange={(e) => setYearlyMonth(sanitizeIntInput(e.target.value))}
                   className={`num ${inputClass}`}
                 />
                 <input
-                  type="number"
-                  min={1}
-                  max={31}
+                  type="text"
+                  inputMode="numeric"
+                  required
                   placeholder="Day (1-31)"
                   value={yearlyDay}
-                  onChange={(e) => setYearlyDay(Number(e.target.value))}
+                  onChange={(e) => setYearlyDay(sanitizeIntInput(e.target.value))}
                   className={`num ${inputClass}`}
                 />
               </div>

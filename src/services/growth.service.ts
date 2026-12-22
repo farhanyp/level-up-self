@@ -5,9 +5,9 @@ import {
   type GrowthMetricStats,
 } from "@/lib/analytics";
 import type {
-  CreateGrowthMetricInput,
-  LogGrowthEntryInput,
-  UpdateGrowthMetricInput,
+  ParsedCreateGrowthMetricInput,
+  ParsedLogGrowthEntryInput,
+  ParsedUpdateGrowthMetricInput,
 } from "@/lib/growth-schemas";
 import { prisma } from "@/lib/prisma";
 import { getActiveDate } from "@/lib/quest-dates";
@@ -62,7 +62,7 @@ async function assertLinkedQuestOwnership(
 
 export async function createGrowthMetric(
   userId: string,
-  data: CreateGrowthMetricInput
+  data: ParsedCreateGrowthMetricInput
 ) {
   return prisma.$transaction(async (tx) => {
     const linkedQuestId = await assertLinkedQuestOwnership(
@@ -89,7 +89,7 @@ export async function createGrowthMetric(
 
 export async function updateGrowthMetric(
   userId: string,
-  data: UpdateGrowthMetricInput
+  data: ParsedUpdateGrowthMetricInput
 ) {
   return prisma.$transaction(async (tx) => {
     await findGrowthMetricByIdForUser(data.id, userId, tx);
@@ -126,7 +126,7 @@ export async function restoreGrowthMetric(userId: string, metricId: string) {
 
 export async function logGrowthEntry(
   userId: string,
-  data: LogGrowthEntryInput
+  data: ParsedLogGrowthEntryInput
 ) {
   return prisma.$transaction(async (tx) => {
     await findGrowthMetricByIdForUser(data.metricId, userId, tx);

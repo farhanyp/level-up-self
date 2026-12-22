@@ -16,6 +16,8 @@ import {
   formatFocusMinutes,
   formatMetricValue,
   formatSignedDelta,
+  parseStringToDecimal,
+  sanitizeDecimalInput,
 } from "@/lib/formatters";
 import {
   deleteGrowthLogAction,
@@ -237,12 +239,12 @@ function GrowthMetricCard({
 
   const handleLog = (e: React.FormEvent) => {
     e.preventDefault();
-    const num = Number(val.trim());
-    if (!val.trim() || !Number.isFinite(num)) return;
+    const trimmed = val.trim();
+    if (!trimmed || parseStringToDecimal(trimmed) === null) return;
     startTransition(async () => {
       await logGrowthEntryAction({
         metricId: metric.id,
-        value: num,
+        value: trimmed,
         activeDate,
         note: note.trim() || undefined,
       });
@@ -344,12 +346,12 @@ function GrowthMetricCard({
       >
         <label className="flex items-center gap-1.5 text-xs text-[var(--faint)]">
           <input
-            type="number"
-            step="any"
+            type="text"
+            inputMode="decimal"
             required
             aria-label={`Log ${metric.title} for ${activeDate}`}
             value={val}
-            onChange={(e) => setVal(e.target.value)}
+            onChange={(e) => setVal(sanitizeDecimalInput(e.target.value))}
             placeholder={metric.todayValue !== null ? String(metric.todayValue) : "0"}
             className="num h-9 w-24 rounded-lg border border-[var(--control)] bg-[var(--ground)] px-2.5 text-xs text-[var(--text)] outline-none focus:border-[var(--text)]"
           />

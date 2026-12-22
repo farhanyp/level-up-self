@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { GrowthMetricDTO } from "@/lib/cached-queries";
-import { formatMetricValue, formatSignedDelta } from "@/lib/formatters";
+import {
+  formatMetricValue,
+  formatSignedDelta,
+  parseStringToDecimal,
+  sanitizeDecimalInput,
+} from "@/lib/formatters";
 import { logGrowthEntryAction } from "@/actions/growth-actions";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -49,9 +54,7 @@ export function GrowthQuickLog({
 
   const handleSave = (metric: GrowthMetricDTO) => {
     const raw = (drafts[metric.id] ?? "").trim();
-    if (!raw) return;
-    const value = Number(raw);
-    if (!Number.isFinite(value)) return;
+    if (!raw || parseStringToDecimal(raw) === null) return;
 
     setPendingId(metric.id);
     setSavedId(null);
@@ -59,7 +62,7 @@ export function GrowthQuickLog({
       try {
         await logGrowthEntryAction({
           metricId: metric.id,
-          value,
+          value: raw,
           activeDate,
           note: notes[metric.id]?.trim() || undefined,
         });
@@ -131,13 +134,16 @@ export function GrowthQuickLog({
             >
               <label className="flex items-center gap-1.5 text-xs text-[var(--faint)]">
                 <input
-                  type="number"
-                  step="any"
+                  type="text"
+                  inputMode="decimal"
                   required
                   aria-label={`${m.title} value for ${activeDate}`}
                   value={drafts[m.id] ?? ""}
                   onChange={(e) =>
-                    setDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))
+                    setDrafts((prev) => ({
+                      ...prev,
+                      [m.id]: sanitizeDecimalInput(e.target.value),
+                    }))
                   }
                   placeholder={m.todayValue !== null ? String(m.todayValue) : "0"}
                   className="num h-9 w-24 rounded-lg border border-[var(--control)] bg-[var(--ground)] px-2.5 text-xs text-[var(--text)] outline-none focus:border-[var(--text)]"

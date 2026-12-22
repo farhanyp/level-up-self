@@ -1,10 +1,8 @@
 import { z } from "zod";
-
-const optionalFiniteNumber = z
-  .number()
-  .finite()
-  .nullable()
-  .optional();
+import {
+  decimalStringSchema,
+  optionalDecimalStringSchema,
+} from "./schema-helpers";
 
 export const createGrowthMetricSchema = z
   .object({
@@ -12,8 +10,8 @@ export const createGrowthMetricSchema = z
     unit: z.string().trim().min(1).max(24),
     description: z.string().trim().max(400).optional(),
     direction: z.enum(["UP", "DOWN"]).default("UP"),
-    startValue: optionalFiniteNumber,
-    targetValue: optionalFiniteNumber,
+    startValue: optionalDecimalStringSchema("Start value"),
+    targetValue: optionalDecimalStringSchema("Target value"),
     linkedQuestId: z.string().trim().min(1).nullable().optional(),
     autoLogFocus: z.boolean().default(false),
   })
@@ -34,8 +32,8 @@ export const updateGrowthMetricSchema = z
     unit: z.string().trim().min(1).max(24),
     description: z.string().trim().max(400).optional(),
     direction: z.enum(["UP", "DOWN"]).default("UP"),
-    startValue: optionalFiniteNumber,
-    targetValue: optionalFiniteNumber,
+    startValue: optionalDecimalStringSchema("Start value"),
+    targetValue: optionalDecimalStringSchema("Target value"),
     linkedQuestId: z.string().trim().min(1).nullable().optional(),
     autoLogFocus: z.boolean().default(false),
   })
@@ -51,7 +49,7 @@ export const updateGrowthMetricSchema = z
 
 export const logGrowthEntrySchema = z.object({
   metricId: z.string().min(1),
-  value: z.number().finite(),
+  value: decimalStringSchema("Value"),
   activeDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -63,6 +61,10 @@ export const deleteGrowthLogSchema = z.object({
   logId: z.string().min(1),
 });
 
-export type CreateGrowthMetricInput = z.infer<typeof createGrowthMetricSchema>;
-export type UpdateGrowthMetricInput = z.infer<typeof updateGrowthMetricSchema>;
-export type LogGrowthEntryInput = z.infer<typeof logGrowthEntrySchema>;
+export type CreateGrowthMetricInput = z.input<typeof createGrowthMetricSchema>;
+export type UpdateGrowthMetricInput = z.input<typeof updateGrowthMetricSchema>;
+export type LogGrowthEntryInput = z.input<typeof logGrowthEntrySchema>;
+
+export type ParsedCreateGrowthMetricInput = z.output<typeof createGrowthMetricSchema>;
+export type ParsedUpdateGrowthMetricInput = z.output<typeof updateGrowthMetricSchema>;
+export type ParsedLogGrowthEntryInput = z.output<typeof logGrowthEntrySchema>;

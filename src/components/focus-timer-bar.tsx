@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Play, Square, Volume2, VolumeX } from "lucide-react";
-import { formatCountdown, getRemainingSeconds } from "@/lib/formatters";
+import {
+  formatCountdown,
+  getRemainingSeconds,
+  parseStringToInt,
+  sanitizeIntInput,
+} from "@/lib/formatters";
 import { playTickSound, unlockFocusAudio } from "@/lib/focus-audio";
 import { Button } from "@/components/ui/button";
 import { FOCUS_SOUND_STORAGE_KEY, useWs } from "./ws-provider";
@@ -83,16 +88,18 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
   };
 
   const handleCustomChange = (val: string) => {
-    setCustomInput(val);
-    const parsed = Number(val);
-    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 180) {
-      setSelectedMin(Math.round(parsed));
+    const clean = sanitizeIntInput(val);
+    setCustomInput(clean);
+    const parsed = parseStringToInt(clean);
+    if (parsed !== null && parsed >= 1 && parsed <= 180) {
+      setSelectedMin(parsed);
     }
   };
 
   const handleStart = () => {
     if (soundEnabled) void unlockFocusAudio();
-    const mins = Math.max(1, Math.min(180, Math.round(Number(customInput) || selectedMin)));
+    const parsed = parseStringToInt(customInput) ?? selectedMin;
+    const mins = Math.max(1, Math.min(180, parsed));
     setSelectedMin(mins);
     setCustomInput(String(mins));
     startFocus(mins * 60, selectedQuestId || null, sessionLabel.trim() || null);
@@ -240,9 +247,8 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
               ))}
               <label className="flex items-center gap-1 pl-1 text-xs text-[var(--faint)]">
                 <input
-                  type="number"
-                  min={1}
-                  max={180}
+                  type="text"
+                  inputMode="numeric"
                   value={customInput}
                   onChange={(e) => handleCustomChange(e.target.value)}
                   aria-label="Custom focus minutes"

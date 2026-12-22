@@ -7,6 +7,7 @@ import {
   updateGrowthMetricAction,
 } from "@/actions/growth-actions";
 import type { GrowthDirection } from "@/lib/analytics";
+import { sanitizeDecimalInput } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 
@@ -47,13 +48,6 @@ export function GrowthFormModal({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const parseOptional = (raw: string): number | null => {
-    const trimmed = raw.trim();
-    if (!trimmed) return null;
-    const num = Number(trimmed);
-    return Number.isFinite(num) ? num : null;
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -64,8 +58,8 @@ export function GrowthFormModal({
       unit,
       description: description || undefined,
       direction,
-      startValue: parseOptional(startValue),
-      targetValue: parseOptional(targetValue),
+      startValue: startValue.trim() || null,
+      targetValue: targetValue.trim() || null,
       linkedQuestId: linkedQuestId || null,
       autoLogFocus: Boolean(linkedQuestId && autoLogFocus),
     };
@@ -149,10 +143,10 @@ export function GrowthFormModal({
               Start value (optional)
             </label>
             <input
-              type="number"
-              step="any"
+              type="text"
+              inputMode="decimal"
               value={startValue}
-              onChange={(e) => setStartValue(e.target.value)}
+              onChange={(e) => setStartValue(sanitizeDecimalInput(e.target.value))}
               placeholder="e.g. 78"
               className={`num ${inputClass}`}
             />
@@ -162,10 +156,10 @@ export function GrowthFormModal({
               Target value (optional)
             </label>
             <input
-              type="number"
-              step="any"
+              type="text"
+              inputMode="decimal"
               value={targetValue}
-              onChange={(e) => setTargetValue(e.target.value)}
+              onChange={(e) => setTargetValue(sanitizeDecimalInput(e.target.value))}
               placeholder="e.g. 30"
               className={`num ${inputClass}`}
             />

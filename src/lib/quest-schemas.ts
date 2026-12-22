@@ -1,23 +1,24 @@
 import { z } from "zod";
+import { intStringSchema } from "./schema-helpers";
 
 export const scheduleConfigSchema = z.union([
   z.object({}).strict(),
   z.object({
-    intervalDays: z.number().int().min(1).max(365),
+    intervalDays: intStringSchema(1, 365, "Interval days"),
     anchorDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   }),
   z.object({
     mode: z.literal("SPECIFIC_DAYS"),
-    daysOfWeek: z.array(z.number().int().min(1).max(7)).min(1),
+    daysOfWeek: z.array(intStringSchema(1, 7, "Day of week")).min(1),
   }),
   z.object({
     mode: z.literal("SPECIFIC_DATE"),
-    dayOfMonth: z.number().int().min(1).max(31),
+    dayOfMonth: intStringSchema(1, 31, "Day of month"),
   }),
   z.object({
     mode: z.literal("SPECIFIC_DATE"),
-    month: z.number().int().min(1).max(12),
-    day: z.number().int().min(1).max(31),
+    month: intStringSchema(1, 12, "Month"),
+    day: intStringSchema(1, 31, "Day"),
   }),
   z.object({
     mode: z.literal("FLEXIBLE"),
@@ -104,10 +105,13 @@ export const updateQuestSchema = z
 
 export const preferencesSchema = z.object({
   timezone: z.string().min(1).max(80),
-  dailyResetHour: z.number().int().min(0).max(23),
+  dailyResetHour: intStringSchema(0, 23, "Daily reset hour"),
 });
 
-export type CreateQuestInput = z.infer<typeof createQuestSchema>;
-export type UpdateQuestInput = z.infer<typeof updateQuestSchema>;
-export type PreferencesInput = z.infer<typeof preferencesSchema>;
+export type CreateQuestInput = z.input<typeof createQuestSchema>;
+export type UpdateQuestInput = z.input<typeof updateQuestSchema>;
+export type PreferencesInput = z.input<typeof preferencesSchema>;
 
+export type ParsedCreateQuestInput = z.output<typeof createQuestSchema>;
+export type ParsedUpdateQuestInput = z.output<typeof updateQuestSchema>;
+export type ParsedPreferencesInput = z.output<typeof preferencesSchema>;

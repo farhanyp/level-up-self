@@ -31,6 +31,30 @@ enum FocusStatus {
   CANCELLED
 }
 
+enum WalletType {
+  CASH
+  BANK
+  E_WALLET
+  BUDGET_ENVELOPE
+  SAVINGS
+}
+
+enum FinanceCategoryType {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum DebtEntryKind {
+  ADD
+  REPAY
+}
+
 model User {
   id             String   @id
   name           String
@@ -54,6 +78,11 @@ model User {
   growthLogs        GrowthLog[]
   focusSessions     FocusSession[]
   pushSubscriptions PushSubscription[]
+  wallets             Wallet[]
+  financeCategories   FinanceCategory[]
+  financeTransactions FinanceTransaction[]
+  debtParties         DebtParty[]
+  debtEntries         DebtEntry[]
 
   @@map("users")
 }
@@ -229,4 +258,120 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+model Wallet {
+  id             String     @id @default(cuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  type           WalletType @default(BUDGET_ENVELOPE)
+  description    String?
+  initialBalance BigInt     @default(0)
+  minBalance     BigInt     @default(0)
+  monthlyTarget  BigInt?
+  isLocked       Boolean    @default(false)
+  includeInTotal Boolean    @default(true)
+  isArchived     Boolean    @default(false)
+  sortOrder      Int        @default(0)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  transactions      FinanceTransaction[] @relation("PrimaryWallet")
+  incomingTransfers FinanceTransaction[] @relation("TargetWallet")
+
+  @@index([userId, isArchived, sortOrder])
+  @@map("wallets")
+}
+
+model FinanceCategory {
+  id         String              @id @default(cuid())
+  userId     String
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  type       FinanceCategoryType
+  isArchived Boolean             @default(false)
+  sortOrder  Int                 @default(0)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  transactions FinanceTransaction[]
+
+  @@unique([userId, type, name])
+  @@index([userId, type, isArchived, sortOrder])
+  @@map("finance_categories")
+}
+
+model FinanceTransaction {
+  id                       String           @id @default(cuid())
+  userId                   String
+  user                     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type                     TransactionType
+  amount                   BigInt
+  feeAmount                BigInt           @default(0)
+  walletId                 String?
+  wallet                   Wallet?          @relation("PrimaryWallet", fields: [walletId], references: [id], onDelete: SetNull)
+  targetWalletId           String?
+  targetWallet             Wallet?          @relation("TargetWallet", fields: [targetWalletId], references: [id], onDelete: SetNull)
+  categoryId               String?
+  category                 FinanceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  walletNameSnapshot       String?
+  targetWalletNameSnapshot String?
+  categoryNameSnapshot     String?
+  linkedExpenseId          String?
+  linkedExpense            FinanceTransaction?  @relation("AutoCoverTransfer", fields: [linkedExpenseId], references: [id], onDelete: Cascade)
+  coverTransfers           FinanceTransaction[] @relation("AutoCoverTransfer")
+  debtEntry                DebtEntry?
+  title                    String
+  note                     String?
+  activeDate               String
+  occurredAt               DateTime             @default(now())
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
+
+  @@index([userId, activeDate])
+  @@index([userId, type, activeDate])
+  @@index([userId, walletId, type])
+  @@index([userId, targetWalletId, type])
+  @@index([userId, categoryId, activeDate])
+  @@index([linkedExpenseId])
+  @@map("finance_transactions")
+}
+
+model DebtParty {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  note       String?
+  isArchived Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  entries DebtEntry[]
+
+  @@unique([userId, name])
+  @@index([userId, isArchived, name])
+  @@map("debt_parties")
+}
+
+model DebtEntry {
+  id            String              @id @default(cuid())
+  userId        String
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  partyId       String
+  party         DebtParty           @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  transactionId String?             @unique
+  transaction   FinanceTransaction? @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  kind          DebtEntryKind
+  amount        BigInt
+  title         String
+  note          String?
+  activeDate    String
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([userId, partyId, activeDate])
+  @@index([userId, activeDate])
+  @@map("debt_entries")
 }

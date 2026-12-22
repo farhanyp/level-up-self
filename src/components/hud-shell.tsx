@@ -11,12 +11,15 @@ import {
 } from "react";
 import {
   BarChart3,
+  ChevronDown,
+  ChevronRight,
   ListChecks,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   PlusSquare,
   Settings,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -24,10 +27,18 @@ import { formatCountdown, getRemainingSeconds } from "@/lib/formatters";
 import { FocusTimerBar, type FocusQuestOption } from "./focus-timer-bar";
 import { useWs } from "./ws-provider";
 
+interface SubNavItem {
+  href: string;
+  label: string;
+}
+
 interface NavItem {
+  id?: string;
   href: string;
   label: string;
   icon: LucideIcon;
+  basePath?: string;
+  children?: SubNavItem[];
 }
 
 interface NavGroup {
@@ -36,7 +47,6 @@ interface NavGroup {
   items: NavItem[];
 }
 
-// Grouped by domain so future modules (e.g. Finance, Training) append here cleanly.
 const NAV_GROUPS: NavGroup[] = [
   {
     id: "discipline",
@@ -48,6 +58,27 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: "finance",
+    label: "Finance",
+    items: [
+      {
+        id: "finance-menu",
+        href: "/finance",
+        basePath: "/finance",
+        label: "Finance",
+        icon: Wallet,
+        children: [
+          { href: "/finance", label: "Overview" },
+          { href: "/finance/wallets", label: "Wallets" },
+          { href: "/finance/transactions", label: "Transactions" },
+          { href: "/finance/debts", label: "Debts" },
+          { href: "/finance/categories", label: "Categories" },
+          { href: "/finance/reports", label: "Reports" },
+        ],
+      },
+    ],
+  },
+  {
     id: "system",
     label: "System",
     items: [{ href: "/settings", label: "Settings", icon: Settings }],
@@ -55,6 +86,7 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const SIDEBAR_COLLAPSED_KEY = "questlog:sidebar-collapsed";
+const NAV_EXPANDED_KEY = "questlog:nav-expanded";
 
 function BrandMark({ showLabel = true }: { showLabel?: boolean }) {
   return (
@@ -96,6 +128,8 @@ function BrandMark({ showLabel = true }: { showLabel?: boolean }) {
 function SidebarNavContent({
   pathname,
   collapsed,
+  expandedMenus,
+  onToggleMenu,
   miniRemaining,
   activeFocus,
   activeDate,
@@ -104,6 +138,8 @@ function SidebarNavContent({
 }: {
   pathname: string;
   collapsed: boolean;
+  expandedMenus: Record<string, boolean>;
+  onToggleMenu: (id: string) => void;
   miniRemaining: number;
   activeFocus: ReturnType<typeof useWs>["activeFocus"];
   activeDate: string | undefined;
@@ -112,7 +148,7 @@ function SidebarNavContent({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-between">
-      <nav aria-label="Main navigation" className="space-y-5">
+      <nav aria-label="Main" className="space-y-5">
         {NAV_GROUPS.map((group) => (
           <div key={group.id} className="space-y-1">
             {!collapsed && (
@@ -120,29 +156,117 @@ function SidebarNavContent({
                 {group.label}
               </div>
             )}
-            {group.items.map((item) => {
-              const Icon = item.icon;
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={onNavigate}
-                  title={collapsed ? item.label : undefined}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex h-9 items-center rounded-lg text-sm font-medium transition-colors ${
-                    collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
-                  } ${
-                    active
-                      ? "bg-[var(--surface)] text-[var(--text)]"
-                      : "text-[var(--faint)] hover:text-[var(--muted)]"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </Link>
-              );
-            })}
+            <ul className="space-y-1">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+
+                if (item.children && item.children.length > 0) {
+                  const menuId = item.id ?? item.href;
+                  const inSection = item.basePath
+                    ? pathname === item.basePath ||
+                      pathname.startsWith(`${item.basePath}/`)
+                    : false;
+
+                  if (collapsed) {
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={onNavigate}
+                          title={item.label}
+                          aria-label={item.label}
+                          aria-current={inSection ? "page" : undefined}
+                          className={`flex h-9 items-center justify-center rounded-lg px-0 text-sm font-medium transition-colors ${
+                            inSection
+                              ? "bg-[var(--surface)] text-[var(--text)]"
+                              : "text-[var(--faint)] hover:text-[var(--muted)]"
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                        </Link>
+                      </li>
+                    );
+                  }
+
+                  const isExpanded = Boolean(expandedMenus[menuId] ?? inSection);
+                  const submenuDomId = `submenu-${menuId}`;
+
+                  return (
+                    <li key={item.href}>
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        aria-controls={submenuDomId}
+                        onClick={() => onToggleMenu(menuId)}
+                        className={`flex h-9 w-full items-center justify-between gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors ${
+                          inSection
+                            ? "text-[var(--text)]"
+                            : "text-[var(--faint)] hover:text-[var(--muted)]"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {isExpanded ? (
+                          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--faint)]" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--faint)]" />
+                        )}
+                      </button>
+
+                      <ul
+                        id={submenuDomId}
+                        hidden={!isExpanded}
+                        className="mt-1 space-y-0.5 pl-6"
+                      >
+                        {item.children.map((sub) => {
+                          const subActive = pathname === sub.href;
+                          return (
+                            <li key={sub.href}>
+                              <Link
+                                href={sub.href}
+                                onClick={onNavigate}
+                                aria-current={subActive ? "page" : undefined}
+                                className={`flex h-8 items-center rounded-lg px-2.5 text-sm transition-colors ${
+                                  subActive
+                                    ? "bg-[var(--surface)] font-medium text-[var(--text)]"
+                                    : "text-[var(--faint)] hover:text-[var(--muted)]"
+                                }`}
+                              >
+                                <span className="truncate">{sub.label}</span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </li>
+                  );
+                }
+
+                const active = pathname === item.href;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      title={collapsed ? item.label : undefined}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex h-9 items-center rounded-lg text-sm font-medium transition-colors ${
+                        collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+                      } ${
+                        active
+                          ? "bg-[var(--surface)] text-[var(--text)]"
+                          : "text-[var(--faint)] hover:text-[var(--muted)]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         ))}
       </nav>
@@ -212,6 +336,7 @@ export function HudShell({
   const { activeFocus, todaySummary, clockOffsetMs } = useWs();
   const [miniRemaining, setMiniRemaining] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
+  const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const drawerRef = useRef<HTMLDialogElement>(null);
@@ -224,10 +349,34 @@ export function HudShell({
       if (localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true") {
         setCollapsed(true);
       }
+      const rawExpanded = localStorage.getItem(NAV_EXPANDED_KEY);
+      if (rawExpanded) {
+        setExpandedMenus(JSON.parse(rawExpanded) as Record<string, boolean>);
+      }
     } catch {
       // Ignore storage access errors
     }
   }, []);
+
+  useEffect(() => {
+    if (pathname === "/finance" || pathname.startsWith("/finance/")) {
+      setExpandedMenus((prev) =>
+        prev["finance-menu"] ? prev : { ...prev, "finance-menu": true }
+      );
+    }
+  }, [pathname]);
+
+  const toggleMenu = (id: string) => {
+    setExpandedMenus((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        localStorage.setItem(NAV_EXPANDED_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage access errors
+      }
+      return next;
+    });
+  };
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -385,6 +534,8 @@ export function HudShell({
         <SidebarNavContent
           pathname={pathname}
           collapsed={collapsed}
+          expandedMenus={expandedMenus}
+          onToggleMenu={toggleMenu}
           miniRemaining={miniRemaining}
           activeFocus={activeFocus}
           activeDate={todaySummary?.activeDate}
@@ -452,6 +603,8 @@ export function HudShell({
             <SidebarNavContent
               pathname={pathname}
               collapsed={false}
+              expandedMenus={expandedMenus}
+              onToggleMenu={toggleMenu}
               miniRemaining={miniRemaining}
               activeFocus={activeFocus}
               activeDate={todaySummary?.activeDate}

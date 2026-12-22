@@ -8,7 +8,10 @@ import {
   getPeriodKey,
   isQuestDueOnDate,
 } from "@/lib/quest-dates";
-import type { CreateQuestInput, UpdateQuestInput } from "@/lib/quest-schemas";
+import type {
+  ParsedCreateQuestInput,
+  ParsedUpdateQuestInput,
+} from "@/lib/quest-schemas";
 import {
   createQuestLog,
   createQuestRecord,
@@ -112,7 +115,10 @@ export async function recomputeDailySummaryTx(
   };
 }
 
-export async function createQuest(userId: string, data: CreateQuestInput) {
+export async function createQuest(
+  userId: string,
+  data: ParsedCreateQuestInput
+) {
   return prisma.$transaction(async (tx) => {
     const quest = await createQuestRecord(
       {
@@ -132,7 +138,10 @@ export async function createQuest(userId: string, data: CreateQuestInput) {
   });
 }
 
-export async function updateQuest(userId: string, data: UpdateQuestInput) {
+export async function updateQuest(
+  userId: string,
+  data: ParsedUpdateQuestInput
+) {
   return prisma.$transaction(async (tx) => {
     await updateQuestRecord(
       data.id,
