@@ -14,10 +14,12 @@ import { getActiveDate } from "@/lib/quest-dates";
 import {
   createGrowthMetricRecord,
   deleteGrowthLogForUser,
+  deleteGrowthMetricRecord,
   findActiveGrowthMetrics,
   findAllGrowthMetrics,
   findGrowthLogsForMetrics,
   findGrowthMetricByIdForUser,
+  snapshotGrowthMetricLogs,
   updateGrowthMetricRecord,
   upsertGrowthLog,
 } from "@/repositories/growth.repository";
@@ -44,6 +46,7 @@ export interface GrowthMetricDTO {
   autoLogFocus: boolean;
   isArchived: boolean;
   sortOrder: number;
+  logCount?: number;
   todayValue: number | null;
   todayNote: string | null;
   logs: GrowthLogDTO[];
@@ -124,6 +127,24 @@ export async function restoreGrowthMetric(userId: string, metricId: string) {
   return updateGrowthMetricRecord(metricId, userId, { isArchived: false });
 }
 
+/**
+ * Deletes a growth metric while preserving all related GrowthLog entries
+ * (snapshots title and unit before ON DELETE SET NULL).
+ */
+export async function deleteGrowthMetric(userId: string, metricId: string) {
+  return prisma.$transaction(async (tx) => {
+    const metric = await findGrowthMetricByIdForUser(metricId, userId, tx);
+    await snapshotGrowthMetricLogs(
+      userId,
+      metricId,
+      metric.title,
+      metric.unit,
+      tx
+    );
+    await deleteGrowthMetricRecord(metricId, userId, tx);
+  });
+}
+
 export async function logGrowthEntry(
   userId: string,
   data: ParsedLogGrowthEntryInput
@@ -198,6 +219,10 @@ export async function getGrowthMetricsWithStats(
       autoLogFocus: m.autoLogFocus,
       isArchived: m.isArchived,
       sortOrder: m.sortOrder,
+      logCount:
+        "_count" in m && m._count && typeof m._count === "object"
+          ? (m._count as { logs: number }).logs
+          : metricLogs.length,
       todayValue: todayLog?.value ?? null,
       todayNote: todayLog?.note ?? null,
       logs: metricLogs,

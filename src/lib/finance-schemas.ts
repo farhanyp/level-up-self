@@ -34,12 +34,14 @@ export const updateWalletSchema = z.object({
 export const createFinanceCategorySchema = z.object({
   name: z.string().trim().min(1, "Category name is required.").max(50),
   type: z.enum(FINANCE_CATEGORY_TYPES),
+  isEssential: z.boolean().default(false),
 });
 
 export const updateFinanceCategorySchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1, "Category name is required.").max(50),
   type: z.enum(FINANCE_CATEGORY_TYPES),
+  isEssential: z.boolean().default(false),
 });
 
 const transactionFields = {

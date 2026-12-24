@@ -15,6 +15,7 @@ import { getWsHub } from "@/lib/ws-hub";
 import {
   archiveQuest,
   createQuest,
+  deleteQuest,
   restoreQuest,
   saveUserPreferences,
   toggleQuestCompletion,
@@ -65,6 +66,13 @@ export async function archiveQuestAction(questId: string) {
 export async function restoreQuestAction(questId: string) {
   const user = await requireUser();
   const todaySummary = await restoreQuest(user.id, questId);
+  revalidateUser(user.id);
+  return todaySummary;
+}
+
+export async function deleteQuestAction(questId: string) {
+  const user = await requireUser();
+  const todaySummary = await deleteQuest(user.id, questId);
   revalidateUser(user.id);
   return todaySummary;
 }

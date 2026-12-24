@@ -19,6 +19,8 @@ async function ManageQuestsContent() {
     <QuestManager
       initialQuests={data.quests}
       initialGrowthMetrics={data.growthMetrics}
+      preservedQuestLogs={data.preservedQuestLogs}
+      preservedGrowthLogs={data.preservedGrowthLogs}
       activeDate={data.activeDate}
     />
   );

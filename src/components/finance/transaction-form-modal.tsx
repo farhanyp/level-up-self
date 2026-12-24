@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
+import { addDays, format, parseISO } from "date-fns";
 import type {
   DebtPartyOptionDTO,
   FinanceCategoryDTO,
   FinanceTransactionDTO,
+  LifetimeSummaryCompactDTO,
   WalletDTO,
 } from "@/lib/cached-queries";
 import { computeAutoCoverShortfall } from "@/lib/finance-analytics";
+import { computeTimeCost, formatLifeDuration } from "@/lib/lifetime-analytics";
 import {
   DEBT_ENTRY_KINDS,
   TRANSACTION_TYPES,
@@ -40,6 +43,7 @@ export function TransactionFormModal({
   wallets,
   categories,
   debtParties = [],
+  lifetime = null,
   onClose,
 }: {
   initialTx?: FinanceTransactionDTO | null;
@@ -48,6 +52,7 @@ export function TransactionFormModal({
   wallets: WalletDTO[];
   categories: FinanceCategoryDTO[];
   debtParties?: DebtPartyOptionDTO[];
+  lifetime?: LifetimeSummaryCompactDTO | null;
   onClose: () => void;
 }) {
   const formId = useId();
@@ -107,12 +112,15 @@ export function TransactionFormModal({
       : ""
   );
   const [error, setError] = useState<string | null>(null);
+  const [confirmingBigPurchase, setConfirmingBigPurchase] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const filteredCategories = categories.filter((c) => c.type === type);
   const resolvedCategoryId = filteredCategories.some((c) => c.id === categoryId)
     ? categoryId
     : filteredCategories[0]?.id ?? "";
+  const selectedCategory =
+    filteredCategories.find((c) => c.id === resolvedCategoryId) ?? null;
 
   const sourceWallet = wallets.find((w) => w.id === walletId);
   const amount = parseRupiahToNumber(amountRaw);
@@ -222,6 +230,36 @@ export function TransactionFormModal({
     ? parseRupiahToNumber(debtAmountRaw)
     : amount;
 
+  const hasBurnRate =
+    lifetime !== null && lifetime.effectiveDailyBurn > 0 && amount > 0;
+  const txTimeCost = hasBurnRate
+    ? computeTimeCost(amount, lifetime.effectiveDailyBurn, lifetime.hourlyWage)
+    : null;
+  const isBigNonEssential =
+    !initialTx &&
+    type === "EXPENSE" &&
+    !selectedCategory?.isEssential &&
+    txTimeCost !== null &&
+    lifetime !== null &&
+    txTimeCost.days >= lifetime.bigPurchaseDays;
+  const projectedUntilDate = (() => {
+    if (!lifetime || !txTimeCost || !lifetime.surviveUntilDate) return null;
+    if (type === "TRANSFER") return null;
+    if (type === "EXPENSE" && selectedCategory?.isEssential) {
+      return lifetime.surviveUntilDate;
+    }
+    const base = parseISO(activeDate);
+    if (Number.isNaN(base.getTime())) return null;
+    const afterDays =
+      type === "INCOME"
+        ? lifetime.totalDays + txTimeCost.days
+        : Math.max(0, lifetime.totalDays - txTimeCost.days);
+    return format(
+      addDays(base, Math.min(Math.floor(afterDays), 36500)),
+      "yyyy-MM-dd"
+    );
+  })();
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -258,6 +296,11 @@ export function TransactionFormModal({
 
     if (isCreatingDebtParty && !newDebtPartyName.trim()) {
       setError("Enter a name for the new person / entity.");
+      return;
+    }
+
+    if (isBigNonEssential && !confirmingBigPurchase) {
+      setConfirmingBigPurchase(true);
       return;
     }
 
@@ -338,6 +381,7 @@ export function TransactionFormModal({
               onClick={() => {
                 setType(t);
                 setError(null);
+                setConfirmingBigPurchase(false);
                 if (!initialTx && t !== "INCOME" && sourceWallet?.isLocked) {
                   const firstUnlocked = wallets.find((w) => !w.isLocked);
                   if (firstUnlocked) {
@@ -390,7 +434,10 @@ export function TransactionFormModal({
                 inputMode="numeric"
                 required
                 value={amountRaw}
-                onChange={(e) => setAmountRaw(formatRupiahInput(e.target.value))}
+                onChange={(e) => {
+                  setAmountRaw(formatRupiahInput(e.target.value));
+                  if (confirmingBigPurchase) setConfirmingBigPurchase(false);
+                }}
                 placeholder="50.000"
                 aria-describedby={`${formId}-amount-preview`}
                 className={`num ${inputClass} pl-9`}
@@ -402,6 +449,31 @@ export function TransactionFormModal({
             >
               {formatRupiah(amount)}
             </span>
+            {txTimeCost && type !== "TRANSFER" && (
+              <p className="num mt-1 text-xs text-[var(--muted)]">
+                {type === "INCOME" ? (
+                  <span className="text-[var(--positive)]">
+                    +{formatLifeDuration(txTimeCost.days)} life
+                  </span>
+                ) : selectedCategory?.isEssential ? (
+                  <span>
+                    Essential need (preserves this month&apos;s survival)
+                  </span>
+                ) : (
+                  <span className="text-[var(--warning)]">
+                    {formatLifeDuration(-txTimeCost.days, { signed: true })} life
+                  </span>
+                )}
+                {txTimeCost.workHours !== null
+                  ? ` · ${txTimeCost.workHours.toFixed(1)}h work`
+                  : ""}
+                {projectedUntilDate &&
+                lifetime?.surviveUntilDate &&
+                projectedUntilDate !== lifetime.surviveUntilDate
+                  ? ` · Until ${lifetime.surviveUntilDate} → ${projectedUntilDate}`
+                  : ""}
+              </p>
+            )}
           </div>
 
           {type === "TRANSFER" && !hideSourceWallet && (
@@ -908,7 +980,10 @@ export function TransactionFormModal({
                 name="categoryId"
                 required
                 value={resolvedCategoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  if (confirmingBigPurchase) setConfirmingBigPurchase(false);
+                }}
                 className={inputClass}
               >
                 {filteredCategories.map((c) => (
@@ -985,9 +1060,37 @@ export function TransactionFormModal({
           />
         </div>
 
+        {confirmingBigPurchase && txTimeCost && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="space-y-1 rounded-xl border border-[var(--warning)] bg-[var(--pill-warning-bg)] px-3.5 py-2.5 text-xs text-[var(--pill-warning-ink)]"
+          >
+            <p className="font-medium">
+              This non-essential expense costs{" "}
+              <span className="num">{formatLifeDuration(txTimeCost.days)}</span>{" "}
+              of your survival time
+              {txTimeCost.workHours !== null
+                ? ` (${txTimeCost.workHours.toFixed(1)}h work)`
+                : ""}
+              .
+            </p>
+            <p className="text-[var(--muted)]">
+              Click &quot;Save anyway&quot; to confirm, or adjust the amount.
+            </p>
+          </div>
+        )}
+
         <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              if (confirmingBigPurchase) setConfirmingBigPurchase(false);
+              else onClose();
+            }}
+          >
+            {confirmingBigPurchase ? "Back" : "Cancel"}
           </Button>
           <Button
             type="submit"
@@ -1005,7 +1108,11 @@ export function TransactionFormModal({
               (usingAutoCover && (!coverWallet || !coverHasEnough))
             }
           >
-            {initialTx ? "Save changes" : "Save"}
+            {confirmingBigPurchase
+              ? "Save anyway"
+              : initialTx
+                ? "Save changes"
+                : "Save"}
           </Button>
         </div>
       </form>

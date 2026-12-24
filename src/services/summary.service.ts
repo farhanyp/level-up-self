@@ -32,9 +32,11 @@ import {
   findFocusMinutesByQuestSince,
   findRecentFocusSessions,
 } from "@/repositories/focus.repository";
+import { findPreservedGrowthLogs } from "@/repositories/growth.repository";
 import {
   findActiveQuests,
   findAllQuests,
+  findPreservedQuestLogs,
   findQuestLogsByPeriods,
   findQuestLogsInDateRange,
 } from "@/repositories/quest.repository";
@@ -61,6 +63,9 @@ export interface QuestDTO {
   isDueToday: boolean;
   isFlexible: boolean;
   completed: boolean;
+  logCount?: number;
+  focusCount?: number;
+  linkedMetricsCount?: number;
 }
 
 export interface DashboardGrowthMetricDTO extends GrowthMetricDTO {
@@ -185,19 +190,53 @@ export async function getManageQuestsData(
   activeDate: string;
   quests: QuestDTO[];
   growthMetrics: GrowthMetricDTO[];
+  preservedQuestLogs: {
+    id: string;
+    questTitle: string;
+    periodKey: string;
+  }[];
+  preservedGrowthLogs: {
+    id: string;
+    metricTitle: string;
+    metricUnit: string;
+    activeDate: string;
+    value: number;
+    note: string | null;
+  }[];
 }> {
-  const [quests, growthMetrics] = await Promise.all([
-    findAllQuests(userId),
-    getGrowthMetricsWithStats(userId, activeDate, {
-      includeArchived: true,
-      lookbackDays: 90,
-    }),
-  ]);
+  const [quests, growthMetrics, preservedQuestRows, preservedGrowthRows] =
+    await Promise.all([
+      findAllQuests(userId),
+      getGrowthMetricsWithStats(userId, activeDate, {
+        includeArchived: true,
+        lookbackDays: 90,
+      }),
+      findPreservedQuestLogs(userId, 50),
+      findPreservedGrowthLogs(userId, 50),
+    ]);
 
   return {
     activeDate,
-    quests: quests.map((q) => toQuestDTO(q, activeDate)),
+    quests: quests.map((q) => ({
+      ...toQuestDTO(q, activeDate),
+      logCount: q._count.logs,
+      focusCount: q._count.focusSessions,
+      linkedMetricsCount: q._count.growthMetrics,
+    })),
     growthMetrics,
+    preservedQuestLogs: preservedQuestRows.map((l) => ({
+      id: l.id,
+      questTitle: l.questTitleSnapshot ?? "Deleted quest",
+      periodKey: l.periodKey,
+    })),
+    preservedGrowthLogs: preservedGrowthRows.map((l) => ({
+      id: l.id,
+      metricTitle: l.metricTitleSnapshot ?? "Deleted metric",
+      metricUnit: l.metricUnitSnapshot ?? "",
+      activeDate: l.activeDate,
+      value: l.value,
+      note: l.note,
+    })),
   };
 }
 

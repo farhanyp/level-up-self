@@ -16,6 +16,7 @@ import {
   archiveGrowthMetric,
   createGrowthMetric,
   deleteGrowthLog,
+  deleteGrowthMetric,
   logGrowthEntry,
   restoreGrowthMetric,
   updateGrowthMetric,
@@ -55,6 +56,12 @@ export async function archiveGrowthMetricAction(metricId: string) {
 export async function restoreGrowthMetricAction(metricId: string) {
   const user = await requireUser();
   await restoreGrowthMetric(user.id, metricId);
+  revalidateGrowth(user.id);
+}
+
+export async function deleteGrowthMetricAction(metricId: string) {
+  const user = await requireUser();
+  await deleteGrowthMetric(user.id, metricId);
   revalidateGrowth(user.id);
 }
 

@@ -24,6 +24,9 @@ export function CategoryFormModal({
   const [type, setType] = useState<FinanceCategoryTypeValue>(
     initialCategory?.type ?? defaultType
   );
+  const [isEssential, setIsEssential] = useState(
+    initialCategory?.isEssential ?? false
+  );
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -39,11 +42,13 @@ export function CategoryFormModal({
             id: initialCategory.id,
             name: name.trim(),
             type,
+            isEssential: type === "EXPENSE" ? isEssential : false,
           });
         } else {
           await createFinanceCategoryAction({
             name: name.trim(),
             type,
+            isEssential: type === "EXPENSE" ? isEssential : false,
           });
         }
         onClose();
@@ -113,6 +118,32 @@ export function CategoryFormModal({
             className={inputClass}
           />
         </div>
+
+        {type === "EXPENSE" && (
+          <label
+            htmlFor={`${formId}-essential`}
+            className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--ground)] p-3 text-sm text-[var(--text)]"
+          >
+            <input
+              id={`${formId}-essential`}
+              type="checkbox"
+              checked={isEssential}
+              onChange={(e) => setIsEssential(e.target.checked)}
+              aria-describedby={`${formId}-essential-help`}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--text)]"
+            />
+            <span>
+              <span className="font-medium">Essential survival category</span>
+              <span
+                id={`${formId}-essential-help`}
+                className="mt-0.5 block text-xs text-[var(--muted)]"
+              >
+                Used by Life-Time to distinguish basic needs from non-essential
+                spending and measure actual 30-day burn rate.
+              </span>
+            </span>
+          </label>
+        )}
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>

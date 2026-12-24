@@ -74,6 +74,7 @@ const NAV_GROUPS: NavGroup[] = [
           { href: "/finance/debts", label: "Debts" },
           { href: "/finance/categories", label: "Categories" },
           { href: "/finance/reports", label: "Reports" },
+          { href: "/finance/lifetime", label: "Life-Time" },
         ],
       },
     ],

@@ -123,6 +123,9 @@ export function FinanceCategories({
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
+                {c.isEssential && (
+                  <StatusPill tone="positive">Essential</StatusPill>
+                )}
                 <StatusPill tone="neutral">
                   {c.type === "EXPENSE" ? "Expense" : "Income"}
                 </StatusPill>

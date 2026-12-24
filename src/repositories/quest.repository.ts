@@ -13,6 +13,11 @@ export function findAllQuests(userId: string, db: DbClient = prisma) {
   return db.quest.findMany({
     where: { userId },
     orderBy: [{ isArchived: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
+    include: {
+      _count: {
+        select: { logs: true, focusSessions: true, growthMetrics: true },
+      },
+    },
   });
 }
 
@@ -40,30 +45,80 @@ export function updateQuestRecord(
   return db.quest.updateMany({ where: { id: questId, userId }, data });
 }
 
-export function findQuestLogsByPeriods(
+export async function snapshotQuestReferences(
   userId: string,
-  periodKeys: string[],
+  questId: string,
+  questTitle: string,
+  db: DbClient = prisma
+) {
+  await Promise.all([
+    db.questLog.updateMany({
+      where: { userId, questId },
+      data: { questTitleSnapshot: questTitle },
+    }),
+    db.focusSession.updateMany({
+      where: { userId, questId, label: null },
+      data: { label: questTitle },
+    }),
+  ]);
+}
+
+export function deleteQuestRecord(
+  questId: string,
+  userId: string,
+  db: DbClient = prisma
+) {
+  return db.quest.deleteMany({ where: { id: questId, userId } });
+}
+
+export function findPreservedQuestLogs(
+  userId: string,
+  limit = 50,
   db: DbClient = prisma
 ) {
   return db.questLog.findMany({
-    where: { userId, periodKey: { in: periodKeys } },
-    select: { questId: true, periodKey: true },
+    where: { userId, questId: null },
+    orderBy: [{ periodKey: "desc" }, { completedAt: "desc" }],
+    take: limit,
+    select: {
+      id: true,
+      questTitleSnapshot: true,
+      periodKey: true,
+    },
   });
 }
 
-export function findQuestLogsInDateRange(
+export async function findQuestLogsByPeriods(
+  userId: string,
+  periodKeys: string[],
+  db: DbClient = prisma
+): Promise<{ questId: string; periodKey: string }[]> {
+  const rows = await db.questLog.findMany({
+    where: { userId, questId: { not: null }, periodKey: { in: periodKeys } },
+    select: { questId: true, periodKey: true },
+  });
+  return rows.filter(
+    (r): r is { questId: string; periodKey: string } => r.questId !== null
+  );
+}
+
+export async function findQuestLogsInDateRange(
   userId: string,
   gteDate: string,
   lteDate: string,
   db: DbClient = prisma
-) {
-  return db.questLog.findMany({
+): Promise<{ questId: string; periodKey: string }[]> {
+  const rows = await db.questLog.findMany({
     where: {
       userId,
+      questId: { not: null },
       periodKey: { gte: gteDate, lte: lteDate },
     },
     select: { questId: true, periodKey: true },
   });
+  return rows.filter(
+    (r): r is { questId: string; periodKey: string } => r.questId !== null
+  );
 }
 
 export function findQuestLogUnique(

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { FinanceOverviewDTO } from "@/lib/cached-queries";
 import { formatRupiah, formatSignedRupiah } from "@/lib/formatters";
+import { computeTimeCost, formatLifeDuration } from "@/lib/lifetime-analytics";
 import { DividedKpiStrip } from "@/components/ui/divided-kpi-strip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -62,6 +63,31 @@ export function FinanceOverview({ data }: { data: FinanceOverviewDTO }) {
           },
         ]}
       />
+
+      {data.lifetime && data.lifetime.effectiveDailyBurn > 0 && (
+        <Link
+          href="/finance/lifetime"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 transition-colors hover:bg-[var(--raised)]"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-medium text-[var(--muted)]">
+              Life-Time runway
+            </span>
+            <span className="num text-base font-medium text-[var(--text)]">
+              {formatLifeDuration(data.lifetime.totalDays)}
+            </span>
+            {data.lifetime.surviveUntilDate && (
+              <span className="num text-xs text-[var(--muted)]">
+                Until {data.lifetime.surviveUntilDate}
+              </span>
+            )}
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted)]">
+            <span>Open Life-Time</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
+      )}
 
       <section className="space-y-3 border-t border-[var(--border)] pt-5">
         <div className="flex items-center justify-between gap-2">
@@ -147,6 +173,25 @@ export function FinanceOverview({ data }: { data: FinanceOverviewDTO }) {
                   </div>
                   <div className="text-right">
                     <div className={`num font-medium ${tone}`}>{signed}</div>
+                    {tx.type !== "TRANSFER" &&
+                      data.lifetime &&
+                      data.lifetime.effectiveDailyBurn > 0 && (
+                        <div className="num text-xs text-[var(--faint)]">
+                          {formatLifeDuration(
+                            tx.type === "INCOME"
+                              ? computeTimeCost(
+                                  tx.amount,
+                                  data.lifetime.effectiveDailyBurn
+                                ).days
+                              : -computeTimeCost(
+                                  tx.amount,
+                                  data.lifetime.effectiveDailyBurn
+                                ).days,
+                            { signed: true, compact: true }
+                          )}{" "}
+                          life
+                        </div>
+                      )}
                     {tx.feeAmount > 0 && (
                       <div className="num text-xs text-[var(--faint)]">
                         Fee {formatRupiah(tx.feeAmount)}

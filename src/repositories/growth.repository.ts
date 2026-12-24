@@ -14,7 +14,10 @@ export function findAllGrowthMetrics(userId: string, db: DbClient = prisma) {
   return db.growthMetric.findMany({
     where: { userId },
     orderBy: [{ isArchived: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
-    include: { linkedQuest: { select: { id: true, title: true } } },
+    include: {
+      linkedQuest: { select: { id: true, title: true } },
+      _count: { select: { logs: true } },
+    },
   });
 }
 
@@ -58,15 +61,59 @@ export function updateGrowthMetricRecord(
   return db.growthMetric.updateMany({ where: { id: metricId, userId }, data });
 }
 
-export function findGrowthLogsForMetrics(
+export function snapshotGrowthMetricLogs(
+  userId: string,
+  metricId: string,
+  metricTitle: string,
+  metricUnit: string,
+  db: DbClient = prisma
+) {
+  return db.growthLog.updateMany({
+    where: { userId, metricId },
+    data: {
+      metricTitleSnapshot: metricTitle,
+      metricUnitSnapshot: metricUnit,
+    },
+  });
+}
+
+export function deleteGrowthMetricRecord(
+  metricId: string,
+  userId: string,
+  db: DbClient = prisma
+) {
+  return db.growthMetric.deleteMany({ where: { id: metricId, userId } });
+}
+
+export function findPreservedGrowthLogs(
+  userId: string,
+  limit = 50,
+  db: DbClient = prisma
+) {
+  return db.growthLog.findMany({
+    where: { userId, metricId: null },
+    orderBy: [{ activeDate: "desc" }, { recordedAt: "desc" }],
+    take: limit,
+    select: {
+      id: true,
+      metricTitleSnapshot: true,
+      metricUnitSnapshot: true,
+      activeDate: true,
+      value: true,
+      note: true,
+    },
+  });
+}
+
+export async function findGrowthLogsForMetrics(
   userId: string,
   metricIds: string[],
   gteDate: string,
   lteDate: string,
   db: DbClient = prisma
 ) {
-  if (metricIds.length === 0) return Promise.resolve([]);
-  return db.growthLog.findMany({
+  if (metricIds.length === 0) return [];
+  const rows = await db.growthLog.findMany({
     where: {
       userId,
       metricId: { in: metricIds },
@@ -74,6 +121,9 @@ export function findGrowthLogsForMetrics(
     },
     orderBy: { activeDate: "asc" },
   });
+  return rows.filter(
+    (r): r is typeof r & { metricId: string } => r.metricId !== null
+  );
 }
 
 export function findGrowthLogUnique(

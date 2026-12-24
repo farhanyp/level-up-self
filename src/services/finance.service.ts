@@ -71,6 +71,10 @@ import {
   updateWalletRecord,
 } from "@/repositories/finance.repository";
 import { findUserProfile } from "@/repositories/user.repository";
+import {
+  getLifetimeContextForTx,
+  type LifetimeSummaryCompactDTO,
+} from "@/services/lifetime.service";
 
 export interface WalletDTO {
   id: string;
@@ -94,6 +98,7 @@ export interface FinanceCategoryDTO {
   id: string;
   name: string;
   type: FinanceCategoryTypeValue;
+  isEssential: boolean;
   isArchived: boolean;
   sortOrder: number;
   transactionCount: number;
@@ -165,6 +170,7 @@ export interface FinanceTransactionDTO {
   targetWalletDeleted: boolean;
   categoryId: string | null;
   categoryName: string | null;
+  categoryIsEssential: boolean;
   categoryDeleted: boolean;
   linkedExpenseId: string | null;
   coverTransfer: CoverTransferDTO | null;
@@ -182,6 +188,7 @@ export interface FinanceOverviewDTO {
   monthSummary: CashflowSummary;
   wallets: WalletDTO[];
   recentTransactions: FinanceTransactionDTO[];
+  lifetime: LifetimeSummaryCompactDTO | null;
 }
 
 export interface FinanceWalletsPageDTO {
@@ -200,6 +207,7 @@ export interface FinanceTransactionsPageDTO {
   categories: FinanceCategoryDTO[];
   debtParties: DebtPartyOptionDTO[];
   transactions: FinanceTransactionDTO[];
+  lifetime: LifetimeSummaryCompactDTO | null;
 }
 
 export interface FinanceCategoriesPageDTO {
@@ -319,6 +327,7 @@ function toTransactionDTO(
     ),
     categoryId: row.categoryId,
     categoryName,
+    categoryIsEssential: Boolean(row.category?.isEssential),
     categoryDeleted: Boolean(
       row.type !== "TRANSFER" && !row.category && categoryName
     ),
@@ -653,6 +662,7 @@ export async function createFinanceCategory(
       userId,
       name: data.name,
       type: data.type,
+      isEssential: data.type === "EXPENSE" ? data.isEssential : false,
     });
   } catch (err) {
     handleCategoryUniqueError(err, data.name);
@@ -669,7 +679,11 @@ export async function updateFinanceCategory(
       await updateFinanceCategoryRecord(
         data.id,
         userId,
-        { name: data.name, type: data.type },
+        {
+          name: data.name,
+          type: data.type,
+          isEssential: data.type === "EXPENSE" ? data.isEssential : false,
+        },
         tx
       );
       if (data.name !== existing.name) {
@@ -1269,10 +1283,11 @@ export async function getFinanceOverviewData(
     activeDate
   );
 
-  const [activeWallets, monthTxRows, recentRows] = await Promise.all([
+  const [activeWallets, monthTxRows, recentRows, lifetime] = await Promise.all([
     findActiveWallets(userId),
     findTransactionsInRange(userId, monthRange.startDate, monthRange.endDate),
     findRecentTransactions(userId, 5),
+    getLifetimeContextForTx(userId, activeDate),
   ]);
 
   const monthTxs = monthTxRows.map(toTransactionDTO);
@@ -1290,6 +1305,7 @@ export async function getFinanceOverviewData(
     monthSummary: summarizeCashflow(analyticsTxs),
     wallets: walletDTOs,
     recentTransactions: recentRows.map(toTransactionDTO),
+    lifetime,
   };
 }
 
@@ -1332,12 +1348,13 @@ export async function getFinanceTransactionsData(
   startDate: string,
   endDate: string
 ): Promise<FinanceTransactionsPageDTO> {
-  const [activeWallets, activeCategories, activeDebtParties, txRows] =
+  const [activeWallets, activeCategories, activeDebtParties, txRows, lifetime] =
     await Promise.all([
       findActiveWallets(userId),
       findActiveFinanceCategories(userId),
       findActiveDebtParties(userId),
       findTransactionsInRange(userId, startDate, endDate),
+      getLifetimeContextForTx(userId, activeDate),
     ]);
 
   const { walletDTOs } = await computeWalletsWithBalances(userId, activeWallets);
@@ -1351,12 +1368,14 @@ export async function getFinanceTransactionsData(
       id: c.id,
       name: c.name,
       type: c.type as FinanceCategoryTypeValue,
+      isEssential: c.isEssential,
       isArchived: c.isArchived,
       sortOrder: c.sortOrder,
       transactionCount: 0,
     })),
     debtParties: activeDebtParties,
     transactions: txRows.map(toTransactionDTO),
+    lifetime,
   };
 }
 
@@ -1369,6 +1388,7 @@ export async function getFinanceCategoriesData(
       id: c.id,
       name: c.name,
       type: c.type as FinanceCategoryTypeValue,
+      isEssential: c.isEssential,
       isArchived: c.isArchived,
       sortOrder: c.sortOrder,
       transactionCount: c._count.transactions,

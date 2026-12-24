@@ -132,7 +132,12 @@ export function createFinanceCategoryRecord(
 export function updateFinanceCategoryRecord(
   categoryId: string,
   userId: string,
-  data: { name?: string; type?: FinanceCategoryType; isArchived?: boolean },
+  data: {
+    name?: string;
+    type?: FinanceCategoryType;
+    isEssential?: boolean;
+    isArchived?: boolean;
+  },
   db: DbClient = prisma
 ) {
   return db.financeCategory.updateMany({
@@ -164,7 +169,7 @@ export function deleteFinanceCategoryRecord(
 const txInclude = {
   wallet: { select: { id: true, name: true } },
   targetWallet: { select: { id: true, name: true } },
-  category: { select: { id: true, name: true } },
+  category: { select: { id: true, name: true, isEssential: true } },
   coverTransfers: {
     include: { wallet: { select: { id: true, name: true } } },
     orderBy: { createdAt: "asc" as const },

@@ -16,10 +16,12 @@ import {
   createQuestLog,
   createQuestRecord,
   deleteQuestLog,
+  deleteQuestRecord,
   findActiveQuests,
   findQuestByIdForUser,
   findQuestLogUnique,
   findQuestLogsByPeriods,
+  snapshotQuestReferences,
   updateQuestRecord,
 } from "@/repositories/quest.repository";
 import {
@@ -173,6 +175,21 @@ export async function archiveQuest(userId: string, questId: string) {
 export async function restoreQuest(userId: string, questId: string) {
   return prisma.$transaction(async (tx) => {
     await updateQuestRecord(questId, userId, { isArchived: false }, tx);
+    const user = await findUserProfile(userId, tx);
+    const activeDate = getActiveDate(new Date(), user.timezone, user.dailyResetHour);
+    return recomputeDailySummaryTx(tx, userId, activeDate);
+  });
+}
+
+/**
+ * Deletes a quest while preserving all related completion logs, focus sessions,
+ * and linked growth metrics (snapshots titles before ON DELETE SET NULL).
+ */
+export async function deleteQuest(userId: string, questId: string) {
+  return prisma.$transaction(async (tx) => {
+    const quest = await findQuestByIdForUser(questId, userId, tx);
+    await snapshotQuestReferences(userId, questId, quest.title, tx);
+    await deleteQuestRecord(questId, userId, tx);
     const user = await findUserProfile(userId, tx);
     const activeDate = getActiveDate(new Date(), user.timezone, user.dailyResetHour);
     return recomputeDailySummaryTx(tx, userId, activeDate);

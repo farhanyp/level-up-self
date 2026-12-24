@@ -18,6 +18,7 @@ import type {
 } from "@/lib/cached-queries";
 import type { TransactionTypeValue } from "@/lib/finance-schemas";
 import { formatRupiah, formatSignedRupiah } from "@/lib/formatters";
+import { computeTimeCost, formatLifeDuration } from "@/lib/lifetime-analytics";
 import { deleteTransactionAction } from "@/actions/finance-actions";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -408,6 +409,25 @@ export function FinanceTransactions({
                           <div className={`num font-medium ${tone}`}>
                             {signed}
                           </div>
+                          {tx.type !== "TRANSFER" &&
+                            data.lifetime &&
+                            data.lifetime.effectiveDailyBurn > 0 && (
+                              <div className="num text-xs text-[var(--faint)]">
+                                {formatLifeDuration(
+                                  tx.type === "INCOME"
+                                    ? computeTimeCost(
+                                        tx.amount,
+                                        data.lifetime.effectiveDailyBurn
+                                      ).days
+                                    : -computeTimeCost(
+                                        tx.amount,
+                                        data.lifetime.effectiveDailyBurn
+                                      ).days,
+                                  { signed: true, compact: true }
+                                )}{" "}
+                                life
+                              </div>
+                            )}
                           {tx.feeAmount > 0 && (
                             <div className="num text-xs text-[var(--faint)]">
                               Fee {formatRupiah(tx.feeAmount)}
@@ -469,6 +489,7 @@ export function FinanceTransactions({
           wallets={data.wallets}
           categories={data.categories}
           debtParties={data.debtParties}
+          lifetime={data.lifetime}
           onClose={() => setModalState({ open: false })}
         />
       )}
