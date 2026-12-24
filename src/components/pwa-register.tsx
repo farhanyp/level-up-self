@@ -16,7 +16,27 @@ export function PwaRegister() {
     window.addEventListener("offline", onOffline);
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      if (process.env.NODE_ENV === "production") {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      } else {
+        // Unregister SW and clear stale shell caches in dev so Turbopack chunks never go stale.
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+        if ("caches" in window) {
+          caches
+            .keys()
+            .then((keys) =>
+              Promise.all(
+                keys
+                  .filter((k) => k.startsWith("questlog-shell-"))
+                  .map((k) => caches.delete(k))
+              )
+            )
+            .catch(() => {});
+        }
+      }
     }
 
     return () => {

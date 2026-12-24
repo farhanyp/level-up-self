@@ -1,18 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import {
-  Archive,
-  ArrowRight,
-  Lock,
-  LockOpen,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Trash2,
-} from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Lock, LockOpen, Plus, Wallet } from "lucide-react";
 import type { FinanceWalletsPageDTO, WalletDTO } from "@/lib/cached-queries";
+import { WALLET_TYPE_LABELS } from "@/lib/finance-schemas";
 import { formatRupiah } from "@/lib/formatters";
 import {
   archiveWalletAction,
@@ -20,11 +12,20 @@ import {
   restoreWalletAction,
   toggleWalletLockAction,
 } from "@/actions/finance-actions";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  ConfirmDeleteButton,
+  RowArchiveButton,
+  RowEditButton,
+  RowRestoreButton,
+} from "@/components/ui/row-actions";
 import { StatusPill } from "@/components/ui/status-pill";
 import { UnderlineTabs, type TabOption } from "@/components/ui/underline-tabs";
-import { WALLET_TYPE_LABELS, WalletFormModal } from "./wallet-form-modal";
+import { useAsyncAction } from "@/components/ui/use-async-action";
+import { WALLET_TYPE_ICONS } from "./finance-icons";
+import { WalletFormModal } from "./wallet-form-modal";
 
 type WalletTab = "ACTIVE" | "ARCHIVED";
 
@@ -38,54 +39,33 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
   const [modalWallet, setModalWallet] = useState<WalletDTO | null | undefined>(
     undefined
   );
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
+    useAsyncAction("Action failed.");
 
   const filteredWallets = data.wallets.filter((w) =>
     tab === "ARCHIVED" ? w.isArchived : !w.isArchived
   );
 
-  const runAction = (fn: () => Promise<void>) => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        await fn();
-        setConfirmDeleteId(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Action failed.");
-        setConfirmDeleteId(null);
-      }
-    });
-  };
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-[var(--text)]">Wallets</h1>
-          <p className="num mt-1 text-sm text-[var(--muted)]">
-            Total {formatRupiah(data.totalBalance)} · Available{" "}
-            {formatRupiah(data.totalAvailableBalance)} · Deleting a wallet keeps
-            its transaction history
+          <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
+            Wallets
+          </h1>
+          <p className="num mt-0.5 text-xs text-[var(--muted)]">
+            {formatRupiah(data.totalBalance)} · Avail{" "}
+            {formatRupiah(data.totalAvailableBalance)}
           </p>
         </div>
 
         <Button type="button" onClick={() => setModalWallet(null)}>
-          <Plus className="h-4 w-4" />
-          New wallet
+          <Plus aria-hidden="true" className="h-4 w-4" />
+          <span>New</span>
         </Button>
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          aria-live="polite"
-          className="rounded-xl bg-[var(--pill-negative-bg)] px-4 py-3 text-sm text-[var(--pill-negative-ink)]"
-        >
-          {error}
-        </p>
-      )}
+      {error && <AlertBanner>{error}</AlertBanner>}
 
       <UnderlineTabs
         tabs={TABS}
@@ -96,15 +76,17 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
 
       {filteredWallets.length === 0 ? (
         <EmptyState
+          icon={Wallet}
           message={
             tab === "ARCHIVED"
               ? "No archived wallets."
-              : "No wallets yet. Create your first wallet to start tracking balances."
+              : "No wallets yet."
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {filteredWallets.map((w) => {
+            const TypeIcon = WALLET_TYPE_ICONS[w.type];
             const targetPct =
               w.monthlyTarget && w.monthlyTarget > 0
                 ? Math.min(
@@ -118,13 +100,17 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
             return (
               <div
                 key={w.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
               >
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-base font-medium text-[var(--text)]">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <TypeIcon
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 text-[var(--faint)]"
+                        />
+                        <h2 className="truncate text-sm font-semibold text-[var(--text)] sm:text-base">
                           {w.name}
                         </h2>
                         <StatusPill tone="neutral">
@@ -146,18 +132,13 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
 
                     <div className="flex shrink-0 items-center gap-1">
                       {w.isArchived ? (
-                        <button
-                          type="button"
+                        <RowRestoreButton
+                          label={`Restore ${w.name}`}
                           disabled={isPending}
                           onClick={() =>
                             runAction(() => restoreWalletAction(w.id))
                           }
-                          aria-label={`Restore ${w.name}`}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--control)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          <span>Restore</span>
-                        </button>
+                        />
                       ) : (
                         <>
                           <button
@@ -178,51 +159,31 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
                               <Lock className="h-3.5 w-3.5" />
                             )}
                           </button>
-                          <button
-                            type="button"
+                          <RowEditButton
+                            label={`Edit ${w.name}`}
                             onClick={() => setModalWallet(w)}
-                            aria-label={`Edit ${w.name}`}
-                            className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
+                          />
+                          <RowArchiveButton
+                            label={`Archive ${w.name}`}
+                            title="Archive wallet"
                             disabled={isPending}
                             onClick={() =>
                               runAction(() => archiveWalletAction(w.id))
                             }
-                            aria-label={`Archive ${w.name}`}
-                            title="Archive wallet"
-                            className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                          >
-                            <Archive className="h-3.5 w-3.5" />
-                          </button>
+                          />
                         </>
                       )}
 
-                      {confirmDeleteId === w.id ? (
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() =>
-                            runAction(() => deleteWalletAction(w.id))
-                          }
-                          className="h-7 rounded-full bg-[var(--pill-negative-bg)] px-2.5 text-xs font-medium text-[var(--pill-negative-ink)]"
-                        >
-                          Confirm
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(w.id)}
-                          aria-label={`Delete ${w.name}`}
-                          title="Delete wallet (transactions are kept)"
-                          className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--negative)]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                      <ConfirmDeleteButton
+                        confirming={confirmDeleteId === w.id}
+                        disabled={isPending}
+                        onRequestConfirm={() => setConfirmDeleteId(w.id)}
+                        onConfirm={() =>
+                          runAction(() => deleteWalletAction(w.id))
+                        }
+                        label={`Delete ${w.name}`}
+                        title="Delete wallet (transactions are kept)"
+                      />
                     </div>
                   </div>
 

@@ -2,11 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, LogOut } from "lucide-react";
+import { Bell, Clock, LogOut } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { parseStringToInt, sanitizeIntInput } from "@/lib/formatters";
 import { updatePreferencesAction } from "@/actions/quest-actions";
 import { Button } from "@/components/ui/button";
+import { INPUT_CLASS } from "@/components/ui/form-controls";
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -96,32 +97,29 @@ export function SettingsPanel({
   const reminderHour = `${String((parsedResetHour + 22) % 24).padStart(2, "0")}:00`;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-[var(--text)]">Settings</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Signed in as {userEmail}
-        </p>
+        <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
+          Settings
+        </h1>
+        <p className="mt-0.5 text-xs text-[var(--muted)]">{userEmail}</p>
       </div>
 
       {/* Section 1: Cycle Preferences (2-column) */}
-      <section className="grid gap-6 border-t border-[var(--border)] pt-6 md:grid-cols-[300px_1fr]">
+      <section className="grid gap-4 border-t border-[var(--border)] pt-5 md:grid-cols-[260px_1fr]">
         <div>
-          <h2 className="text-base font-medium text-[var(--text)]">
-            Cycle schedule
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text)] sm:text-base">
+            <Clock aria-hidden="true" className="h-4 w-4 text-[var(--faint)]" />
+            <span>Cycle schedule</span>
           </h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Activity before the daily reset hour stays on the previous active
-            date.
-          </p>
-          <p className="num mt-3 text-xs text-[var(--faint)]">
-            Current: {timezone} · Reset {resetLabel}
+          <p className="num mt-1.5 text-xs text-[var(--faint)]">
+            {timezone} · Reset {resetLabel}
           </p>
         </div>
 
         <form
           onSubmit={handleSave}
-          className="space-y-4 rounded-2xl bg-[var(--surface)] p-5"
+          className="space-y-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5"
         >
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
@@ -131,7 +129,7 @@ export function SettingsPanel({
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
               placeholder="Asia/Jakarta"
-              className="h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text)]"
+              className={INPUT_CLASS}
             />
           </div>
 
@@ -147,7 +145,7 @@ export function SettingsPanel({
               onChange={(e) =>
                 setDailyResetHour(sanitizeIntInput(e.target.value))
               }
-              className="num h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text)]"
+              className={`num ${INPUT_CLASS}`}
             />
           </div>
 
@@ -163,19 +161,19 @@ export function SettingsPanel({
       </section>
 
       {/* Section 2: Web Push Notifications + Preview */}
-      <section className="grid gap-6 border-t border-[var(--border)] pt-6 md:grid-cols-[300px_1fr]">
+      <section className="grid gap-4 border-t border-[var(--border)] pt-5 md:grid-cols-[260px_1fr]">
         <div>
-          <h2 className="text-base font-medium text-[var(--text)]">
-            Push notifications
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text)] sm:text-base">
+            <Bell aria-hidden="true" className="h-4 w-4 text-[var(--faint)]" />
+            <span>Push alerts</span>
           </h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Alerts fire when a focus timer finishes or 2 hours before reset (
-            {reminderHour}).
+          <p className="num mt-1.5 text-xs text-[var(--faint)]">
+            Focus done · Reset reminder {reminderHour}
           </p>
         </div>
 
-        <div className="space-y-4 rounded-2xl bg-[var(--surface)] p-5">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--ground)] p-3.5">
+        <div className="space-y-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--ground)] p-3">
             <div className="flex items-center justify-between text-xs text-[var(--faint)]">
               <span>Preview · QuestLog</span>
               <span className="num">{reminderHour}</span>
@@ -184,30 +182,27 @@ export function SettingsPanel({
               Daily Reset in 2 Hours
             </p>
             <p className="mt-0.5 text-xs text-[var(--muted)]">
-              2 quest(s) remaining today. Keep your streak alive.
+              2 quest(s) remaining today.
             </p>
           </div>
 
           <div className="flex justify-end">
             <Button type="button" variant="secondary" onClick={handleEnablePush}>
-              <Bell className="h-4 w-4" />
-              Enable push on this device
+              <Bell aria-hidden="true" className="h-4 w-4" />
+              <span>Enable push</span>
             </Button>
           </div>
         </div>
       </section>
 
       {/* Section 3: Destructive */}
-      <section className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-6">
-        <div>
-          <h2 className="text-base font-medium text-[var(--text)]">Session</h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Sign out of QuestLog on this browser.
-          </p>
-        </div>
+      <section className="flex items-center justify-between gap-4 border-t border-[var(--border)] pt-5">
+        <h2 className="text-sm font-semibold text-[var(--text)] sm:text-base">
+          Session
+        </h2>
         <Button type="button" variant="danger" onClick={handleSignOut}>
-          <LogOut className="h-4 w-4" />
-          Sign out
+          <LogOut aria-hidden="true" className="h-4 w-4" />
+          <span>Sign out</span>
         </Button>
       </section>
     </div>

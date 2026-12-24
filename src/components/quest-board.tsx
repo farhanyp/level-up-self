@@ -3,14 +3,25 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { addDays, format, parseISO } from "date-fns";
-import { CheckCircle2, Circle } from "lucide-react";
+import {
+  CheckCircle2,
+  Circle,
+  Clock,
+  ListChecks,
+  Moon,
+  RotateCw,
+} from "lucide-react";
 import type { GrowthMetricDTO, QuestDTO } from "@/lib/cached-queries";
 import { formatFrequencyLabel } from "@/lib/formatters";
 import { getDueDatesInRange } from "@/lib/quest-dates";
 import type { TodaySummaryDTO } from "@/services/quest.service";
-import { toggleQuestAction, toggleRestDayAction } from "@/actions/quest-actions";
+import {
+  toggleQuestAction,
+  toggleRestDayAction,
+} from "@/actions/quest-actions";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { INPUT_SM_CLASS } from "@/components/ui/form-controls";
 import { StatusPill } from "@/components/ui/status-pill";
 import { UnderlineTabs, type TabOption } from "@/components/ui/underline-tabs";
 import { GrowthQuickLog } from "./growth-quick-log";
@@ -29,8 +40,56 @@ const TABS: TabOption<TabKey>[] = [
   { key: "WEEKLY", label: "Weekly" },
   { key: "MONTHLY", label: "Monthly" },
   { key: "INTERVAL", label: "Interval" },
-  { key: "CUSTOM", label: "Custom range" },
+  { key: "CUSTOM", label: "Range" },
 ];
+
+function CycleProgressRing({ pct }: { pct: number }) {
+  const r = 19;
+  const c = 2 * Math.PI * r;
+  const offset = c - (Math.min(100, Math.max(0, pct)) / 100) * c;
+  return (
+    <svg
+      width="46"
+      height="46"
+      viewBox="0 0 46 46"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <circle
+        cx="23"
+        cy="23"
+        r={r}
+        fill="none"
+        stroke="var(--raised)"
+        strokeWidth="3.5"
+      />
+      <circle
+        cx="23"
+        cy="23"
+        r={r}
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={offset}
+        transform="rotate(-90 23 23)"
+        className="transition-[stroke-dashoffset] duration-300"
+      />
+      <text
+        x="23"
+        y="26"
+        textAnchor="middle"
+        fontSize="10"
+        fontWeight="600"
+        fill="var(--text)"
+        className="num"
+      >
+        {pct}%
+      </text>
+    </svg>
+  );
+}
 
 export function QuestBoard({
   initialQuests,
@@ -60,7 +119,10 @@ export function QuestBoard({
 
   const pct =
     summary.dueCount > 0
-      ? Math.min(100, Math.round((summary.completedCount / summary.dueCount) * 100))
+      ? Math.min(
+          100,
+          Math.round((summary.completedCount / summary.dueCount) * 100)
+        )
       : 0;
 
   const customItems =
@@ -116,40 +178,59 @@ export function QuestBoard({
   const resetLabel = `${String(resetHour).padStart(2, "0")}:00`;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Cycle Progress Lead Card */}
-      <section className="rounded-2xl bg-[var(--surface)] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="num text-2xl font-semibold text-[var(--text)]">
-                {summary.completedCount} of {summary.dueCount} quests due
-              </h1>
-              {summary.isDailyClear && (
-                <StatusPill tone="positive">Daily Clear</StatusPill>
-              )}
-              {summary.isRestDay && (
-                <StatusPill tone="warning">Rest Day</StatusPill>
-              )}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <CycleProgressRing pct={pct} />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="num text-xl font-semibold text-[var(--text)] sm:text-2xl">
+                  {summary.completedCount}/{summary.dueCount}
+                </h1>
+                {summary.isDailyClear && (
+                  <StatusPill tone="positive">Clear</StatusPill>
+                )}
+                {summary.isRestDay && (
+                  <StatusPill tone="warning">Rest</StatusPill>
+                )}
+              </div>
+              <div className="num mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--muted)]">
+                <span className="inline-flex items-center gap-1">
+                  <Clock
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 text-[var(--faint)]"
+                  />
+                  {summary.focusMinutes}m
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <RotateCw
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 text-[var(--faint)]"
+                  />
+                  {resetLabel}
+                </span>
+              </div>
             </div>
-            <p className="num mt-1 text-sm text-[var(--muted)]">
-              {pct}% complete · {summary.focusMinutes}m focus · Reset {resetLabel}
-            </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={isRestPending}
-              onClick={handleRestDay}
-            >
-              {summary.isRestDay ? "End rest day" : "Rest day"}
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={isRestPending}
+            onClick={handleRestDay}
+            aria-label={summary.isRestDay ? "End rest day" : "Rest day"}
+            className="shrink-0"
+          >
+            <Moon aria-hidden="true" className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">
+              {summary.isRestDay ? "End rest" : "Rest day"}
+            </span>
+          </Button>
         </div>
 
-        <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[var(--raised)]">
+        <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--raised)]">
           <div
             className="h-full bg-[var(--accent)] transition-[width] duration-300"
             style={{ width: `${pct}%` }}
@@ -157,7 +238,6 @@ export function QuestBoard({
         </div>
       </section>
 
-      {/* Routine / Growth Mode Switcher */}
       <UnderlineTabs
         tabs={BOARD_MODES}
         active={boardMode}
@@ -180,38 +260,36 @@ export function QuestBoard({
           />
 
           {tab === "CUSTOM" && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[var(--surface)] px-4 py-3">
-              <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+              <label className="flex items-center gap-1.5 text-xs text-[var(--muted)]">
                 <span>From</span>
                 <input
                   type="date"
                   value={rangeStart}
                   onChange={(e) => setRangeStart(e.target.value)}
-                  className="num h-9 rounded-lg border border-[var(--control)] bg-[var(--ground)] px-2.5 text-xs text-[var(--text)] outline-none focus:border-[var(--text)]"
+                  className={`num min-w-0 flex-1 ${INPUT_SM_CLASS} text-xs`}
                 />
               </label>
-              <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
+              <label className="flex items-center gap-1.5 text-xs text-[var(--muted)]">
                 <span>To</span>
                 <input
                   type="date"
                   value={rangeEnd}
                   onChange={(e) => setRangeEnd(e.target.value)}
-                  className="num h-9 rounded-lg border border-[var(--control)] bg-[var(--ground)] px-2.5 text-xs text-[var(--text)] outline-none focus:border-[var(--text)]"
+                  className={`num min-w-0 flex-1 ${INPUT_SM_CLASS} text-xs`}
                 />
               </label>
-              <span className="text-xs text-[var(--faint)]">
-                Max 31-day preview. Toggling updates today ({activeDate}).
-              </span>
             </div>
           )}
 
           {filteredQuests.length === 0 ? (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <EmptyState
+                icon={ListChecks}
                 message={
                   initialQuests.length === 0
-                    ? "No quests created yet."
-                    : "No quests scheduled in this view."
+                    ? "No quests yet."
+                    : "No quests scheduled here."
                 }
               />
               {initialQuests.length === 0 && (
@@ -220,7 +298,7 @@ export function QuestBoard({
                     href="/quests"
                     className="text-xs font-medium text-[var(--text)] underline underline-offset-4"
                   >
-                    Create your first quest in Manage
+                    Add quest in Manage
                   </Link>
                 </div>
               )}
@@ -236,22 +314,28 @@ export function QuestBoard({
                 return (
                   <li
                     key={q.id}
-                    className="flex min-h-14 items-center justify-between gap-3 py-3"
+                    className="flex min-h-12 items-center justify-between gap-2.5 py-2.5"
                   >
                     <button
                       type="button"
                       disabled={toggleDisabled}
                       onClick={() => handleToggle(q.id)}
-                      className="flex flex-1 items-start gap-3 text-left disabled:opacity-50"
+                      className="flex min-w-0 flex-1 items-start gap-2.5 text-left disabled:opacity-50"
                     >
                       {q.completed ? (
-                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
+                        <CheckCircle2
+                          aria-hidden="true"
+                          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]"
+                        />
                       ) : (
-                        <Circle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--control)]" />
+                        <Circle
+                          aria-hidden="true"
+                          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--control)]"
+                        />
                       )}
                       <div className="min-w-0">
                         <div
-                          className={`text-sm font-medium ${
+                          className={`truncate text-sm font-medium ${
                             q.completed
                               ? "text-[var(--faint)] line-through"
                               : "text-[var(--text)]"
@@ -260,22 +344,24 @@ export function QuestBoard({
                           {q.title}
                         </div>
                         {q.description && (
-                          <p className="mt-0.5 text-xs text-[var(--muted)]">
+                          <p className="mt-0.5 truncate text-xs text-[var(--muted)]">
                             {q.description}
                           </p>
                         )}
                         {dates && (
-                          <p className="num mt-1 text-xs text-[var(--faint)]">
-                            Due on: {dates.slice(0, 4).join(", ")}
-                            {dates.length > 4 ? ` +${dates.length - 4} more` : ""}
+                          <p className="num mt-0.5 text-xs text-[var(--faint)]">
+                            {dates.slice(0, 4).join(", ")}
+                            {dates.length > 4 ? ` +${dates.length - 4}` : ""}
                           </p>
                         )}
                       </div>
                     </button>
 
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       {q.category === "BASELINE" && (
-                        <StatusPill tone="neutral">Basics</StatusPill>
+                        <StatusPill tone="neutral" className="hidden sm:inline-flex">
+                          Basics
+                        </StatusPill>
                       )}
                       <StatusPill tone="neutral">
                         {formatFrequencyLabel(q.frequencyType, q.scheduleConfig)}

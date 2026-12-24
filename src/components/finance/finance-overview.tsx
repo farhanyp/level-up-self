@@ -1,38 +1,53 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  HeartPulse,
+  Lock,
+  Plus,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react";
 import type { FinanceOverviewDTO } from "@/lib/cached-queries";
-import { formatRupiah, formatSignedRupiah } from "@/lib/formatters";
-import { computeTimeCost, formatLifeDuration } from "@/lib/lifetime-analytics";
+import { formatRupiah } from "@/lib/formatters";
+import { formatLifeDuration } from "@/lib/lifetime-analytics";
 import { DividedKpiStrip } from "@/components/ui/divided-kpi-strip";
 import { EmptyState } from "@/components/ui/empty-state";
-import { StatusPill } from "@/components/ui/status-pill";
-import { WALLET_TYPE_LABELS } from "./wallet-form-modal";
+import { WALLET_TYPE_ICONS } from "./finance-icons";
+import { TransactionRow } from "./transaction-row";
 
 export function FinanceOverview({ data }: { data: FinanceOverviewDTO }) {
+  const topWallets = data.wallets.slice(0, 4);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-[var(--text)]">Finance</h1>
-          <p className="num mt-1 text-sm text-[var(--muted)]">
-            Overview for {data.monthKey} · Active date {data.activeDate}
+          <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
+            Finance
+          </h1>
+          <p className="num mt-0.5 text-xs text-[var(--muted)]">
+            {data.monthKey} · {data.activeDate}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <Link
             href="/finance/wallets"
-            className="inline-flex h-9 items-center justify-center rounded-full border border-[var(--control)] px-4 text-sm font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[var(--control)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)] sm:px-4 sm:text-sm"
           >
-            Wallets
+            <Wallet aria-hidden="true" className="h-3.5 w-3.5" />
+            <span>Wallets</span>
           </Link>
           <Link
             href="/finance/transactions"
-            className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--primary-bg)] px-4 text-sm font-medium text-[var(--primary-ink)] transition-colors hover:bg-[#e6e6e6]"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[var(--primary-bg)] px-3 text-xs font-medium text-[var(--primary-ink)] transition-colors hover:bg-[#e6e6e6] sm:px-4 sm:text-sm"
           >
-            Record transaction
+            <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+            <span>Record</span>
           </Link>
         </div>
       </div>
@@ -40,26 +55,29 @@ export function FinanceOverview({ data }: { data: FinanceOverviewDTO }) {
       <DividedKpiStrip
         items={[
           {
-            label: "Total balance",
+            label: "Total",
             value: formatRupiah(data.totalBalance),
-            subline: "Included active wallets",
+            icon: Wallet,
           },
           {
-            label: "Available balance",
+            label: "Available",
             value: formatRupiah(data.totalAvailableBalance),
-            subline: "After minimum holds",
+            icon: ShieldCheck,
           },
           {
-            label: "Income (this month)",
+            label: "Income",
             value: formatRupiah(data.monthSummary.totalIncome),
+            icon: ArrowDownLeft,
+            tone: data.monthSummary.totalIncome > 0 ? "positive" : "default",
           },
           {
-            label: "Expense (this month)",
+            label: "Expense",
             value: formatRupiah(data.monthSummary.totalExpense),
             subline:
               data.monthSummary.totalTransferFee > 0
-                ? `Includes ${formatRupiah(data.monthSummary.totalTransferFee)} transfer fees`
+                ? `Fee ${formatRupiah(data.monthSummary.totalTransferFee)}`
                 : undefined,
+            icon: ArrowUpRight,
           },
         ]}
       />
@@ -67,140 +85,106 @@ export function FinanceOverview({ data }: { data: FinanceOverviewDTO }) {
       {data.lifetime && data.lifetime.effectiveDailyBurn > 0 && (
         <Link
           href="/finance/lifetime"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 transition-colors hover:bg-[var(--raised)]"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 transition-colors hover:bg-[var(--raised)]"
         >
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+            <HeartPulse
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-[var(--accent)]"
+            />
             <span className="text-xs font-medium text-[var(--muted)]">
-              Life-Time runway
+              Runway
             </span>
-            <span className="num text-base font-medium text-[var(--text)]">
+            <span className="num text-sm font-semibold text-[var(--text)] sm:text-base">
               {formatLifeDuration(data.lifetime.totalDays)}
             </span>
             {data.lifetime.surviveUntilDate && (
-              <span className="num text-xs text-[var(--muted)]">
-                Until {data.lifetime.surviveUntilDate}
+              <span className="num text-xs text-[var(--faint)]">
+                → {data.lifetime.surviveUntilDate}
               </span>
             )}
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted)]">
-            <span>Open Life-Time</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </span>
+          <ArrowRight
+            aria-hidden="true"
+            className="h-4 w-4 shrink-0 text-[var(--faint)]"
+          />
         </Link>
       )}
 
-      <section className="space-y-3 border-t border-[var(--border)] pt-5">
+      {topWallets.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[var(--text)]">
+              Wallets ({data.wallets.length})
+            </h2>
+            <Link
+              href="/finance/wallets"
+              className="inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--text)]"
+            >
+              <span>All</span>
+              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {topWallets.map((w) => {
+              const Icon = WALLET_TYPE_ICONS[w.type];
+              return (
+                <Link
+                  key={w.id}
+                  href={`/finance/transactions?walletId=${encodeURIComponent(w.id)}`}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 transition-colors hover:bg-[var(--raised)]"
+                >
+                  <div className="flex items-center justify-between gap-1.5 text-xs text-[var(--muted)]">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Icon
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 shrink-0 text-[var(--faint)]"
+                      />
+                      <span className="truncate">{w.name}</span>
+                    </span>
+                    {w.isLocked && (
+                      <Lock
+                        aria-hidden="true"
+                        className="h-3 w-3 shrink-0 text-[var(--warning)]"
+                      />
+                    )}
+                  </div>
+                  <div className="num mt-1.5 truncate text-sm font-semibold text-[var(--text)]">
+                    {formatRupiah(w.currentBalance)}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-[var(--text)]">
-            Recent transactions
+          <h2 className="text-sm font-semibold text-[var(--text)]">
+            Recent activity
           </h2>
           <Link
             href="/finance/transactions"
-            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)]"
+            className="inline-flex items-center gap-1 text-xs text-[var(--muted)] transition-colors hover:text-[var(--text)]"
           >
-            <span>View all</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            <span>All</span>
+            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
           </Link>
         </div>
 
         {data.recentTransactions.length === 0 ? (
-          <EmptyState message="No transactions recorded yet." />
+          <EmptyState icon={Wallet} message="No transactions yet." />
         ) : (
-          <ul className="divide-y divide-[var(--rule)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5">
-            {data.recentTransactions.map((tx) => {
-              const signed =
-                tx.type === "INCOME"
-                  ? formatSignedRupiah(tx.amount)
-                  : tx.type === "EXPENSE"
-                    ? formatSignedRupiah(-tx.amount)
-                    : formatRupiah(tx.amount);
-              const tone =
-                tx.type === "INCOME"
-                  ? "text-[var(--positive)]"
-                  : tx.type === "EXPENSE"
-                    ? "text-[var(--negative)]"
-                    : "text-[var(--text)]";
-
-              return (
-                <li
-                  key={tx.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium text-[var(--text)]">
-                      {tx.title}
-                    </div>
-                    <div className="num mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[var(--muted)]">
-                      <span>{tx.activeDate}</span>
-                      <span>·</span>
-                      <span>
-                        {tx.type === "TRANSFER"
-                          ? `${tx.walletName}${tx.walletDeleted ? " (deleted)" : ""} → ${tx.targetWalletName ?? "Deleted wallet"
-                          }${tx.targetWalletDeleted ? " (deleted)" : ""}`
-                          : `${tx.walletName}${tx.walletDeleted ? " (deleted)" : ""} · ${tx.categoryName ?? "Uncategorized"
-                          }${tx.categoryDeleted ? " (deleted)" : ""}`}
-                      </span>
-                      {tx.coverTransfer && (
-                        <>
-                          <span>·</span>
-                          <span>
-                            covered {formatRupiah(tx.coverTransfer.amount)} from{" "}
-                            {tx.coverTransfer.fromWalletName}
-                            {tx.coverTransfer.fromWalletDeleted
-                              ? " (deleted)"
-                              : ""}
-                          </span>
-                        </>
-                      )}
-                      {tx.debtEntry && (
-                        <>
-                          <span>·</span>
-                          <span
-                            className={
-                              tx.debtEntry.kind === "ADD"
-                                ? "text-[var(--warning)]"
-                                : "text-[var(--positive)]"
-                            }
-                          >
-                            {tx.debtEntry.kind === "ADD"
-                              ? "My debt"
-                              : "Paid debt"}
-                            : {tx.debtEntry.partyName}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className={`num font-medium ${tone}`}>{signed}</div>
-                    {tx.type !== "TRANSFER" &&
-                      data.lifetime &&
-                      data.lifetime.effectiveDailyBurn > 0 && (
-                        <div className="num text-xs text-[var(--faint)]">
-                          {formatLifeDuration(
-                            tx.type === "INCOME"
-                              ? computeTimeCost(
-                                  tx.amount,
-                                  data.lifetime.effectiveDailyBurn
-                                ).days
-                              : -computeTimeCost(
-                                  tx.amount,
-                                  data.lifetime.effectiveDailyBurn
-                                ).days,
-                            { signed: true, compact: true }
-                          )}{" "}
-                          life
-                        </div>
-                      )}
-                    {tx.feeAmount > 0 && (
-                      <div className="num text-xs text-[var(--faint)]">
-                        Fee {formatRupiah(tx.feeAmount)}
-                      </div>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+          <ul className="divide-y divide-[var(--rule)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4">
+            {data.recentTransactions.map((tx) => (
+              <TransactionRow
+                key={tx.id}
+                tx={tx}
+                lifetime={data.lifetime}
+                variant="overview"
+              />
+            ))}
           </ul>
         )}
       </section>

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
-import { addDays, format, parseISO } from "date-fns";
 import type {
   DebtPartyOptionDTO,
   FinanceCategoryDTO,
@@ -11,9 +10,12 @@ import type {
   WalletDTO,
 } from "@/lib/cached-queries";
 import { computeAutoCoverShortfall } from "@/lib/finance-analytics";
-import { computeTimeCost, formatLifeDuration } from "@/lib/lifetime-analytics";
 import {
-  DEBT_ENTRY_KINDS,
+  addWholeDays,
+  computeTimeCost,
+  formatLifeDuration,
+} from "@/lib/lifetime-analytics";
+import {
   TRANSACTION_TYPES,
   type DebtEntryKindValue,
   type TransactionTypeValue,
@@ -27,8 +29,17 @@ import {
   createTransactionAction,
   updateTransactionAction,
 } from "@/actions/finance-actions";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
+import {
+  INPUT_CLASS,
+  OPTION_CLASS,
+  RupiahInput,
+} from "@/components/ui/form-controls";
 import { Modal } from "@/components/ui/modal";
+import { AutoCoverSection } from "./transaction-form/auto-cover-section";
+import { DebtLinkSection } from "./transaction-form/debt-link-section";
+import { WalletFields } from "./transaction-form/wallet-fields";
 
 const TYPE_LABELS: Record<TransactionTypeValue, string> = {
   EXPENSE: "Expense",
@@ -68,7 +79,10 @@ export function TransactionFormModal({
       : ""
   );
   const [walletId, setWalletId] = useState(() => {
-    if (initialTx?.walletId && wallets.some((w) => w.id === initialTx.walletId)) {
+    if (
+      initialTx?.walletId &&
+      wallets.some((w) => w.id === initialTx.walletId)
+    ) {
       return initialTx.walletId;
     }
     const firstUnlocked = wallets.find((w) => !w.isLocked);
@@ -126,11 +140,12 @@ export function TransactionFormModal({
   const amount = parseRupiahToNumber(amountRaw);
   const isCreatingDebtParty = debtPartyChoice === "__new__";
   const hasDebtPerson = debtPartyChoice !== "";
-  const isDebtAdd = hasDebtPerson && debtKind === "ADD";
-  const isDebtRepay = hasDebtPerson && debtKind === "REPAY";
   const hideSourceWallet =
-    (type === "EXPENSE" || type === "TRANSFER") && isDebtAdd;
-  const hideTargetWallet = type === "TRANSFER" && isDebtRepay;
+    (type === "EXPENSE" || type === "TRANSFER") &&
+    hasDebtPerson &&
+    debtKind === "ADD";
+  const hideTargetWallet =
+    type === "TRANSFER" && hasDebtPerson && debtKind === "REPAY";
 
   const targetWalletCandidates = wallets.filter(
     (w) => hideSourceWallet || w.id !== walletId
@@ -163,7 +178,8 @@ export function TransactionFormModal({
   const effectiveAvailable = sourceWallet
     ? Math.max(0, effectiveCurrentBalance - sourceWallet.minBalance)
     : 0;
-  const totalOutflow = type === "INCOME" || hideSourceWallet ? 0 : amount + feeAmount;
+  const totalOutflow =
+    type === "INCOME" || hideSourceWallet ? 0 : amount + feeAmount;
   const exceedsBalance =
     type !== "INCOME" &&
     !hideSourceWallet &&
@@ -248,17 +264,20 @@ export function TransactionFormModal({
     if (type === "EXPENSE" && selectedCategory?.isEssential) {
       return lifetime.surviveUntilDate;
     }
-    const base = parseISO(activeDate);
-    if (Number.isNaN(base.getTime())) return null;
     const afterDays =
       type === "INCOME"
         ? lifetime.totalDays + txTimeCost.days
         : Math.max(0, lifetime.totalDays - txTimeCost.days);
-    return format(
-      addDays(base, Math.min(Math.floor(afterDays), 36500)),
-      "yyyy-MM-dd"
-    );
+    return addWholeDays(activeDate, afterDays);
   })();
+
+  const handleWalletIdChange = (next: string) => {
+    setWalletId(next);
+    if (next === targetWalletId) {
+      const other = wallets.find((w) => w.id !== next);
+      setTargetWalletId(other?.id ?? "");
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -348,25 +367,13 @@ export function TransactionFormModal({
     });
   };
 
-  const inputClass =
-    "h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--faint)] outline-none focus:border-[var(--text)]";
-  const optionClass = "bg-[var(--surface)] text-[var(--text)]";
-
   return (
     <Modal
       title={initialTx ? "Edit transaction" : "Record transaction"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <p
-            role="alert"
-            aria-live="polite"
-            className="rounded-lg bg-[var(--pill-negative-bg)] px-3 py-2 text-xs text-[var(--pill-negative-ink)]"
-          >
-            {error}
-          </p>
-        )}
+        {error && <AlertBanner compact>{error}</AlertBanner>}
 
         <div
           role="group"
@@ -420,29 +427,18 @@ export function TransactionFormModal({
             >
               Amount
             </label>
-            <div className="relative">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--muted)]"
-              >
-                Rp
-              </span>
-              <input
-                id={`${formId}-amount`}
-                name="amount"
-                type="text"
-                inputMode="numeric"
-                required
-                value={amountRaw}
-                onChange={(e) => {
-                  setAmountRaw(formatRupiahInput(e.target.value));
-                  if (confirmingBigPurchase) setConfirmingBigPurchase(false);
-                }}
-                placeholder="50.000"
-                aria-describedby={`${formId}-amount-preview`}
-                className={`num ${inputClass} pl-9`}
-              />
-            </div>
+            <RupiahInput
+              id={`${formId}-amount`}
+              name="amount"
+              required
+              value={amountRaw}
+              onValueChange={(next) => {
+                setAmountRaw(next);
+                if (confirmingBigPurchase) setConfirmingBigPurchase(false);
+              }}
+              placeholder="50.000"
+              aria-describedby={`${formId}-amount-preview`}
+            />
             <span
               id={`${formId}-amount-preview`}
               className="num mt-1 block text-xs text-[var(--muted)]"
@@ -484,24 +480,13 @@ export function TransactionFormModal({
               >
                 Admin fee (optional)
               </label>
-              <div className="relative">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--muted)]"
-                >
-                  Rp
-                </span>
-                <input
-                  id={`${formId}-fee`}
-                  name="feeAmount"
-                  type="text"
-                  inputMode="numeric"
-                  value={feeRaw}
-                  onChange={(e) => setFeeRaw(formatRupiahInput(e.target.value))}
-                  placeholder="0"
-                  className={`num ${inputClass} pl-9`}
-                />
-              </div>
+              <RupiahInput
+                id={`${formId}-fee`}
+                name="feeAmount"
+                value={feeRaw}
+                onValueChange={setFeeRaw}
+                placeholder="0"
+              />
               <span className="num mt-1 block text-xs text-[var(--muted)]">
                 {formatRupiah(feeAmount)}
               </span>
@@ -509,450 +494,70 @@ export function TransactionFormModal({
           )}
         </div>
 
-        <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--ground)] p-3">
-          <div>
-            <label
-              htmlFor={`${formId}-debt-party`}
-              className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
-            >
-              Link to person / debt (optional)
-            </label>
-            <select
-              id={`${formId}-debt-party`}
-              name="debtPartyId"
-              value={debtPartyChoice}
-              onChange={(e) => {
-                setDebtPartyChoice(e.target.value);
-                if (!e.target.value) {
-                  setNewDebtPartyName("");
-                  setDebtAmountRaw("");
-                }
-                if (error) setError(null);
-              }}
-              className={inputClass}
-            >
-              <option value="" className={optionClass}>
-                None (use my wallet)
-              </option>
-              {debtParties.map((p) => (
-                <option key={p.id} value={p.id} className={optionClass}>
-                  {p.name}
-                </option>
-              ))}
-              {initialTx?.debtEntry &&
-                !debtParties.some(
-                  (p) => p.id === initialTx.debtEntry?.partyId
-                ) && (
-                  <option
-                    value={initialTx.debtEntry.partyId}
-                    className={optionClass}
-                  >
-                    {initialTx.debtEntry.partyName}
-                  </option>
-                )}
-              <option value="__new__" className={optionClass}>
-                + Add new person...
-              </option>
-            </select>
-          </div>
+        <DebtLinkSection
+          formId={formId}
+          debtParties={debtParties}
+          initialDebtEntry={initialTx?.debtEntry}
+          debtPartyChoice={debtPartyChoice}
+          onDebtPartyChoiceChange={setDebtPartyChoice}
+          debtKind={debtKind}
+          onDebtKindChange={setDebtKind}
+          newDebtPartyName={newDebtPartyName}
+          onNewDebtPartyNameChange={setNewDebtPartyName}
+          debtAmountRaw={debtAmountRaw}
+          onDebtAmountRawChange={setDebtAmountRaw}
+          amountRaw={amountRaw}
+          selectedDebtPartyName={selectedDebtPartyName}
+          effectiveDebtAmount={effectiveDebtAmount}
+          onClearError={() => {
+            if (error) setError(null);
+          }}
+        />
 
-          {debtPartyChoice !== "" && (
-            <div className="space-y-2.5">
-              <fieldset className="space-y-1.5">
-                <legend className="text-xs font-medium text-[var(--muted)]">
-                  Debt effect
-                </legend>
-                <div className="grid grid-cols-2 gap-2">
-                  {DEBT_ENTRY_KINDS.map((k) => (
-                    <label
-                      key={k}
-                      htmlFor={`${formId}-debt-kind-${k}`}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
-                        debtKind === k
-                          ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
-                          : "border-[var(--control)] bg-[var(--surface)] text-[var(--muted)]"
-                      }`}
-                    >
-                      <input
-                        id={`${formId}-debt-kind-${k}`}
-                        type="radio"
-                        name="debtKind"
-                        value={k}
-                        checked={debtKind === k}
-                        onChange={() => setDebtKind(k)}
-                        className="accent-[var(--text)]"
-                      />
-                      <span>
-                        {k === "ADD" ? "Add to my debt (+)" : "Pay off debt (-)"}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-
-              <div
-                className={
-                  isCreatingDebtParty
-                    ? "grid grid-cols-1 gap-2.5 sm:grid-cols-2"
-                    : ""
-                }
-              >
-                {isCreatingDebtParty && (
-                  <div>
-                    <label
-                      htmlFor={`${formId}-debt-new`}
-                      className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
-                    >
-                      Person / entity name
-                    </label>
-                    <input
-                      id={`${formId}-debt-new`}
-                      name="newDebtPartyName"
-                      type="text"
-                      required
-                      maxLength={60}
-                      value={newDebtPartyName}
-                      onChange={(e) => {
-                        setNewDebtPartyName(e.target.value);
-                        if (error) setError(null);
-                      }}
-                      placeholder="e.g. Budi"
-                      className={inputClass}
-                    />
-                  </div>
-                )}
-                <div>
-                  <label
-                    htmlFor={`${formId}-debt-amount`}
-                    className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
-                  >
-                    Debt amount (blank = full amount)
-                  </label>
-                  <div className="relative">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--muted)]"
-                    >
-                      Rp
-                    </span>
-                    <input
-                      id={`${formId}-debt-amount`}
-                      name="debtAmount"
-                      type="text"
-                      inputMode="numeric"
-                      value={debtAmountRaw}
-                      onChange={(e) =>
-                        setDebtAmountRaw(formatRupiahInput(e.target.value))
-                      }
-                      placeholder={amountRaw || "0"}
-                      aria-describedby={`${formId}-debt-preview`}
-                      className={`num ${inputClass} pl-9`}
-                    />
-                  </div>
-                </div>
-              </div>
-              <p
-                id={`${formId}-debt-preview`}
-                className="num text-xs text-[var(--muted)]"
-              >
-                {selectedDebtPartyName
-                  ? debtKind === "REPAY"
-                    ? `Reduces my debt to ${selectedDebtPartyName} by ${formatRupiah(effectiveDebtAmount)}.`
-                    : `Adds ${formatRupiah(effectiveDebtAmount)} to my debt to ${selectedDebtPartyName}.`
-                  : "Enter a name to link this transaction."}
-              </p>
-            </div>
-          )}
-        </div>
-
-        <div
-          className={
-            type === "TRANSFER" && !hideSourceWallet && !hideTargetWallet
-              ? "grid grid-cols-2 gap-2.5"
-              : ""
-          }
-        >
-          {hideSourceWallet ? (
-            type === "EXPENSE" ? (
-              <p className="rounded-lg border border-dashed border-[var(--control)] bg-[var(--ground)] px-3 py-2.5 text-xs text-[var(--muted)]">
-                Paid using{" "}
-                <span className="font-medium text-[var(--text)]">
-                  {selectedDebtPartyName || "this person"}
-                </span>
-                &apos;s money. No wallet balance will be deducted.
-              </p>
-            ) : null
-          ) : (
-            <div>
-              <label
-                htmlFor={`${formId}-wallet`}
-                className="mb-1.5 block text-sm font-medium text-[var(--text)]"
-              >
-                {type === "TRANSFER"
-                  ? "From wallet"
-                  : type === "INCOME"
-                    ? "Destination wallet"
-                    : "Wallet"}
-              </label>
-              <select
-                id={`${formId}-wallet`}
-                name="walletId"
-                required
-                value={walletId}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setWalletId(next);
-                  if (next === targetWalletId) {
-                    const other = wallets.find((w) => w.id !== next);
-                    setTargetWalletId(other?.id ?? "");
-                  }
-                }}
-                aria-describedby={`${formId}-wallet-bal`}
-                className={inputClass}
-              >
-                {wallets.map((w) => {
-                  const disabledOpt =
-                    type !== "INCOME" &&
-                    w.isLocked &&
-                    w.id !== initialTx?.walletId;
-                  return (
-                    <option
-                      key={w.id}
-                      value={w.id}
-                      disabled={disabledOpt}
-                      className={
-                        disabledOpt
-                          ? "bg-[var(--surface)] text-[var(--faint)]"
-                          : optionClass
-                      }
-                    >
-                      {w.name}
-                      {w.isLocked ? " (Locked)" : ""}
-                    </option>
-                  );
-                })}
-              </select>
-              {initialTx?.walletDeleted && (
-                <span className="mt-1 block text-xs text-[var(--warning)]">
-                  Original wallet &quot;{initialTx.walletName}&quot; was deleted.
-                </span>
-              )}
-              {sourceWallet && (
-                <span
-                  id={`${formId}-wallet-bal`}
-                  className={`num mt-1 block text-xs ${
-                    exceedsBalance || sourceLockedForOutflow
-                      ? "text-[var(--negative)]"
-                      : "text-[var(--muted)]"
-                  }`}
-                >
-                  Available: {formatRupiah(Math.max(0, effectiveAvailable))}
-                </span>
-              )}
-            </div>
-          )}
-
-          {type === "TRANSFER" && !hideTargetWallet && (
-            <div>
-              <label
-                htmlFor={`${formId}-target`}
-                className="mb-1.5 block text-sm font-medium text-[var(--text)]"
-              >
-                To wallet
-              </label>
-              {!hideSourceWallet && wallets.length < 2 ? (
-                <div className="rounded-lg border border-dashed border-[var(--control)] px-3 py-2 text-xs text-[var(--muted)]">
-                  Need at least 2 active wallets.{" "}
-                  <Link
-                    href="/finance/wallets"
-                    onClick={onClose}
-                    className="text-[var(--text)] underline"
-                  >
-                    Manage wallets
-                  </Link>
-                </div>
-              ) : (
-                <select
-                  id={`${formId}-target`}
-                  name="targetWalletId"
-                  required
-                  value={resolvedTargetWalletId}
-                  onChange={(e) => setTargetWalletId(e.target.value)}
-                  className={inputClass}
-                >
-                  {targetWalletCandidates.map((w) => (
-                    <option key={w.id} value={w.id} className={optionClass}>
-                      {w.name}
-                      {w.isLocked ? " (Locked)" : ""}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {hideSourceWallet && (
-                <span className="mt-1 block text-xs text-[var(--muted)]">
-                  From {selectedDebtPartyName || "this person"} (adds to your
-                  debt)
-                </span>
-              )}
-            </div>
-          )}
-
-          {type === "TRANSFER" && hideTargetWallet && (
-            <p className="mt-2.5 rounded-lg border border-dashed border-[var(--control)] bg-[var(--ground)] px-3 py-2 text-xs text-[var(--muted)]">
-              Paid to{" "}
-              <span className="font-medium text-[var(--text)]">
-                {selectedDebtPartyName || "this person"}
-              </span>{" "}
-              to reduce your debt.
-            </p>
-          )}
-        </div>
+        <WalletFields
+          formId={formId}
+          type={type}
+          wallets={wallets}
+          initialTx={initialTx}
+          walletId={walletId}
+          onWalletIdChange={handleWalletIdChange}
+          targetWalletCandidates={targetWalletCandidates}
+          resolvedTargetWalletId={resolvedTargetWalletId}
+          onTargetWalletIdChange={setTargetWalletId}
+          hideSourceWallet={hideSourceWallet}
+          hideTargetWallet={hideTargetWallet}
+          sourceWallet={sourceWallet}
+          effectiveAvailable={effectiveAvailable}
+          exceedsBalance={exceedsBalance}
+          sourceLockedForOutflow={sourceLockedForOutflow}
+          selectedDebtPartyName={selectedDebtPartyName}
+          onCloseModal={onClose}
+        />
 
         {type === "EXPENSE" && sourceWallet && shortfall > 0 && (
-          <div className="space-y-3 rounded-xl border border-[var(--control)] bg-[var(--ground)] p-3">
-            <label
-              htmlFor={`${formId}-cover-toggle`}
-              className="flex cursor-pointer items-start gap-2.5 text-sm text-[var(--text)]"
-            >
-              <input
-                id={`${formId}-cover-toggle`}
-                type="checkbox"
-                checked={coverEnabled}
-                onChange={(e) => {
-                  setCoverEnabled(e.target.checked);
-                  setError(null);
-                }}
-                aria-describedby={`${formId}-cover-desc`}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded border border-[var(--control)] bg-[var(--surface)] accent-[var(--text)]"
-              />
-              <span>
-                <span className="font-medium">Cover shortfall from another wallet</span>
-                <span
-                  id={`${formId}-cover-desc`}
-                  className="num mt-0.5 block text-xs text-[var(--muted)]"
-                >
-                  Shortfall: {formatRupiah(shortfall)}
-                  {effectiveCurrentBalance < sourceWallet.minBalance
-                    ? ` (includes ${formatRupiah(sourceWallet.minBalance)} min hold)`
-                    : ""}
-                </span>
-              </span>
-            </label>
-
-            {coverEnabled &&
-              (unlockedCoverCandidates.length === 0 ? (
-                <p className="text-xs text-[var(--warning)]">
-                  No other unlocked wallet is available to cover this expense.
-                </p>
-              ) : (
-                <div className="space-y-2.5 border-t border-[var(--border)] pt-3">
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                    <div className="sm:col-span-2">
-                      <label
-                        htmlFor={`${formId}-cover-wallet`}
-                        className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
-                      >
-                        Cover from wallet
-                      </label>
-                      <select
-                        id={`${formId}-cover-wallet`}
-                        name="coverFromWalletId"
-                        value={resolvedCoverWalletId}
-                        onChange={(e) => setCoverWalletId(e.target.value)}
-                        aria-describedby={`${formId}-cover-bal`}
-                        className={inputClass}
-                      >
-                        {coverCandidates.map((w) => {
-                          const avail = getCoverBaseAvailable(w);
-                          const disabledOpt = w.isLocked || avail < shortfall;
-                          return (
-                            <option
-                              key={w.id}
-                              value={w.id}
-                              disabled={disabledOpt}
-                              className={
-                                disabledOpt
-                                  ? "bg-[var(--surface)] text-[var(--faint)]"
-                                  : optionClass
-                              }
-                            >
-                              {w.name} — Avail {formatRupiah(Math.max(0, avail))}
-                              {w.isLocked ? " (Locked)" : ""}
-                            </option>
-                          );
-                        })}
-                      </select>
-                      {coverWallet && (
-                        <span
-                          id={`${formId}-cover-bal`}
-                          className={`num mt-1 block text-xs ${
-                            coverHasEnough
-                              ? "text-[var(--muted)]"
-                              : "text-[var(--negative)]"
-                          }`}
-                        >
-                          Available: {formatRupiah(Math.max(0, coverBaseAvailable))}
-                        </span>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor={`${formId}-cover-fee`}
-                        className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
-                      >
-                        Transfer fee
-                      </label>
-                      <div className="relative">
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--muted)]"
-                        >
-                          Rp
-                        </span>
-                        <input
-                          id={`${formId}-cover-fee`}
-                          name="coverFeeAmount"
-                          type="text"
-                          inputMode="numeric"
-                          value={coverFeeRaw}
-                          onChange={(e) =>
-                            setCoverFeeRaw(formatRupiahInput(e.target.value))
-                          }
-                          placeholder="0"
-                          className={`num ${inputClass} pl-9`}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {coverWallet && (
-                    <p className="num text-xs text-[var(--muted)]">
-                      Will transfer{" "}
-                      <span className="font-medium text-[var(--text)]">
-                        {formatRupiah(shortfall)}
-                      </span>
-                      {coverFeeAmount > 0
-                        ? ` (+ ${formatRupiah(coverFeeAmount)} fee)`
-                        : ""}{" "}
-                      from{" "}
-                      <span className="text-[var(--text)]">
-                        {coverWallet.name}
-                      </span>{" "}
-                      to{" "}
-                      <span className="text-[var(--text)]">
-                        {sourceWallet.name}
-                      </span>
-                      , then record{" "}
-                      <span className="text-[var(--text)]">
-                        {title.trim() || "this expense"}
-                      </span>
-                      .
-                    </p>
-                  )}
-                </div>
-              ))}
-          </div>
+          <AutoCoverSection
+            formId={formId}
+            sourceWallet={sourceWallet}
+            effectiveCurrentBalance={effectiveCurrentBalance}
+            shortfall={shortfall}
+            coverEnabled={coverEnabled}
+            onCoverEnabledChange={(enabled) => {
+              setCoverEnabled(enabled);
+              setError(null);
+            }}
+            coverCandidates={coverCandidates}
+            unlockedCoverCount={unlockedCoverCandidates.length}
+            resolvedCoverWalletId={resolvedCoverWalletId}
+            onCoverWalletIdChange={setCoverWalletId}
+            getCoverBaseAvailable={getCoverBaseAvailable}
+            coverWallet={coverWallet}
+            coverBaseAvailable={coverBaseAvailable}
+            coverHasEnough={coverHasEnough}
+            coverFeeRaw={coverFeeRaw}
+            onCoverFeeRawChange={setCoverFeeRaw}
+            coverFeeAmount={coverFeeAmount}
+            title={title}
+          />
         )}
 
         {type !== "TRANSFER" && (
@@ -984,10 +589,10 @@ export function TransactionFormModal({
                   setCategoryId(e.target.value);
                   if (confirmingBigPurchase) setConfirmingBigPurchase(false);
                 }}
-                className={inputClass}
+                className={INPUT_CLASS}
               >
                 {filteredCategories.map((c) => (
-                  <option key={c.id} value={c.id} className={optionClass}>
+                  <option key={c.id} value={c.id} className={OPTION_CLASS}>
                     {c.name}
                   </option>
                 ))}
@@ -1020,7 +625,7 @@ export function TransactionFormModal({
                     ? "e.g. Gaji bulan Desember"
                     : "e.g. Alokasi tagihan listrik"
               }
-              className={inputClass}
+              className={INPUT_CLASS}
             />
           </div>
           <div>
@@ -1037,7 +642,7 @@ export function TransactionFormModal({
               required
               value={txDate}
               onChange={(e) => setTxDate(e.target.value)}
-              className={`num ${inputClass}`}
+              className={`num ${INPUT_CLASS}`}
             />
           </div>
         </div>
@@ -1056,7 +661,7 @@ export function TransactionFormModal({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Additional details"
-            className={inputClass}
+            className={INPUT_CLASS}
           />
         </div>
 

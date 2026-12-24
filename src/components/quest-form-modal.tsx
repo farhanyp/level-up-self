@@ -9,6 +9,7 @@ import {
 import type { FrequencyType, ScheduleConfig } from "@/lib/quest-dates";
 import { createQuestAction, updateQuestAction } from "@/actions/quest-actions";
 import { Button } from "@/components/ui/button";
+import { INPUT_CLASS } from "@/components/ui/form-controls";
 import { Modal } from "@/components/ui/modal";
 
 const WEEKDAYS = [
@@ -125,9 +126,6 @@ export function QuestFormModal({
     });
   };
 
-  const inputClass =
-    "h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text)]";
-
   return (
     <Modal
       title={initialQuest ? "Edit quest" : "New quest"}
@@ -143,7 +141,7 @@ export function QuestFormModal({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Workout 20 minutes"
-            className={inputClass}
+            className={INPUT_CLASS}
           />
         </div>
 
@@ -155,7 +153,7 @@ export function QuestFormModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Notes or target details"
-            className={inputClass}
+            className={INPUT_CLASS}
           />
         </div>
 
@@ -169,7 +167,7 @@ export function QuestFormModal({
               onChange={(e) =>
                 setCategory(e.target.value as "BASELINE" | "DISCIPLINE")
               }
-              className={inputClass}
+              className={INPUT_CLASS}
             >
               <option value="DISCIPLINE">Discipline</option>
               <option value="BASELINE">Daily basics</option>
@@ -183,7 +181,7 @@ export function QuestFormModal({
             <select
               value={freq}
               onChange={(e) => setFreq(e.target.value as FrequencyType)}
-              className={inputClass}
+              className={INPUT_CLASS}
             >
               <option value="DAILY">Daily</option>
               <option value="EVERY_N_DAYS">Every N days</option>
@@ -205,7 +203,7 @@ export function QuestFormModal({
               required
               value={intervalDays}
               onChange={(e) => setIntervalDays(sanitizeIntInput(e.target.value))}
-              className={`num ${inputClass}`}
+              className={`num ${INPUT_CLASS}`}
             />
           </div>
         )}
@@ -217,7 +215,7 @@ export function QuestFormModal({
               onChange={(e) =>
                 setWeeklyMode(e.target.value as "SPECIFIC_DAYS" | "FLEXIBLE")
               }
-              className={inputClass}
+              className={INPUT_CLASS}
             >
               <option value="FLEXIBLE">Flexible (once anytime this week)</option>
               <option value="SPECIFIC_DAYS">Specific days of week</option>
@@ -259,7 +257,7 @@ export function QuestFormModal({
               onChange={(e) =>
                 setMonthlyMode(e.target.value as "SPECIFIC_DATE" | "FLEXIBLE")
               }
-              className={inputClass}
+              className={INPUT_CLASS}
             >
               <option value="FLEXIBLE">Flexible (once anytime this month)</option>
               <option value="SPECIFIC_DATE">Specific date of month</option>
@@ -271,7 +269,7 @@ export function QuestFormModal({
                 required
                 value={dayOfMonth}
                 onChange={(e) => setDayOfMonth(sanitizeIntInput(e.target.value))}
-                className={`num ${inputClass}`}
+                className={`num ${INPUT_CLASS}`}
               />
             )}
           </div>
@@ -284,7 +282,7 @@ export function QuestFormModal({
               onChange={(e) =>
                 setYearlyMode(e.target.value as "SPECIFIC_DATE" | "FLEXIBLE")
               }
-              className={inputClass}
+              className={INPUT_CLASS}
             >
               <option value="FLEXIBLE">Flexible (once anytime this year)</option>
               <option value="SPECIFIC_DATE">Specific month and day</option>
@@ -298,7 +296,7 @@ export function QuestFormModal({
                   placeholder="Month (1-12)"
                   value={yearlyMonth}
                   onChange={(e) => setYearlyMonth(sanitizeIntInput(e.target.value))}
-                  className={`num ${inputClass}`}
+                  className={`num ${INPUT_CLASS}`}
                 />
                 <input
                   type="text"
@@ -307,7 +305,7 @@ export function QuestFormModal({
                   placeholder="Day (1-31)"
                   value={yearlyDay}
                   onChange={(e) => setYearlyDay(sanitizeIntInput(e.target.value))}
-                  className={`num ${inputClass}`}
+                  className={`num ${INPUT_CLASS}`}
                 />
               </div>
             )}

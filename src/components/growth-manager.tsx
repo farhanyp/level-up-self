@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Archive, ChevronDown, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Plus, TrendingDown, TrendingUp } from "lucide-react";
 import type { GrowthMetricDTO } from "@/lib/cached-queries";
 import { formatMetricValue } from "@/lib/formatters";
 import {
@@ -9,10 +9,18 @@ import {
   deleteGrowthMetricAction,
   restoreGrowthMetricAction,
 } from "@/actions/growth-actions";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  ConfirmDeleteButton,
+  RowArchiveButton,
+  RowEditButton,
+  RowRestoreButton,
+} from "@/components/ui/row-actions";
 import { StatusPill } from "@/components/ui/status-pill";
 import { UnderlineTabs, type TabOption } from "@/components/ui/underline-tabs";
+import { useAsyncAction } from "@/components/ui/use-async-action";
 import {
   GrowthFormModal,
   type RoutineLinkOption,
@@ -45,9 +53,8 @@ export function GrowthManager({
   const [modalMetric, setModalMetric] = useState<
     GrowthMetricDTO | null | undefined
   >(undefined);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
+    useAsyncAction("Action failed.");
 
   const archivedCount = initialMetrics.filter((m) => m.isArchived).length;
   const tabsWithCounts: TabOption<GrowthTab>[] = TABS.map((t) =>
@@ -60,65 +67,19 @@ export function GrowthManager({
     tab === "ARCHIVED" ? m.isArchived : !m.isArchived
   );
 
-  const handleArchive = (id: string) => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        await archiveGrowthMetricAction(id);
-        setConfirmDeleteId(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to archive metric.");
-      }
-    });
-  };
-
-  const handleRestore = (id: string) => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        await restoreGrowthMetricAction(id);
-        setConfirmDeleteId(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to restore metric.");
-      }
-    });
-  };
-
-  const handleDelete = (id: string) => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        await deleteGrowthMetricAction(id);
-        setConfirmDeleteId(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to delete metric.");
-        setConfirmDeleteId(null);
-      }
-    });
-  };
-
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[var(--muted)]">
-          Track progressive numeric milestones (e.g. reading minutes, body
-          weight) without affecting daily streaks.
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="num text-xs text-[var(--muted)]">
+          {initialMetrics.length - archivedCount} active · {archivedCount} archived
         </p>
         <Button type="button" onClick={() => setModalMetric(null)}>
-          <Plus className="h-4 w-4" />
-          New metric
+          <Plus aria-hidden="true" className="h-4 w-4" />
+          <span>New metric</span>
         </Button>
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          aria-live="polite"
-          className="rounded-xl bg-[var(--pill-negative-bg)] px-4 py-3 text-sm text-[var(--pill-negative-ink)]"
-        >
-          {error}
-        </p>
-      )}
+      {error && <AlertBanner>{error}</AlertBanner>}
 
       <UnderlineTabs
         tabs={tabsWithCounts}
@@ -147,19 +108,32 @@ export function GrowthManager({
             >
               <div className="min-w-0 flex-1">
                 <div
-                  className={`text-sm font-medium ${
+                  className={`flex items-center gap-1.5 text-sm font-medium ${
                     m.isArchived ? "text-[var(--faint)]" : "text-[var(--text)]"
                   }`}
                 >
-                  {m.title}
+                  {m.direction === "UP" ? (
+                    <TrendingUp
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--faint)]"
+                    />
+                  ) : (
+                    <TrendingDown
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--faint)]"
+                    />
+                  )}
+                  <span className="truncate">{m.title}</span>
                 </div>
                 <p className="num mt-0.5 text-xs text-[var(--muted)]">
-                  {m.direction === "UP" ? "Higher is better" : "Lower is better"}
-                  {m.targetValue !== null &&
-                    ` · Target ${formatMetricValue(m.targetValue, m.unit)}`}
-                  {m.linkedQuestTitle && ` · Linked to ${m.linkedQuestTitle}`}
+                  {m.targetValue !== null
+                    ? `Target ${formatMetricValue(m.targetValue, m.unit)}`
+                    : m.direction === "UP"
+                      ? "Higher better"
+                      : "Lower better"}
+                  {m.linkedQuestTitle && ` · ${m.linkedQuestTitle}`}
                   {m.logCount !== undefined && m.logCount > 0
-                    ? ` · ${m.logCount} log(s)`
+                    ? ` · ${m.logCount} logs`
                     : ""}
                 </p>
               </div>
@@ -171,59 +145,46 @@ export function GrowthManager({
                 <StatusPill tone="neutral">{m.unit}</StatusPill>
 
                 {m.isArchived ? (
-                  <button
-                    type="button"
+                  <RowRestoreButton
+                    label={`Restore ${m.title}`}
                     disabled={isPending}
-                    onClick={() => handleRestore(m.id)}
-                    aria-label={`Restore ${m.title}`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--control)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Restore</span>
-                  </button>
+                    onClick={() =>
+                      runAction(() => restoreGrowthMetricAction(m.id), {
+                        errorMessage: "Failed to restore metric.",
+                      })
+                    }
+                  />
                 ) : (
                   <>
-                    <button
-                      type="button"
+                    <RowEditButton
+                      label={`Edit ${m.title}`}
                       onClick={() => setModalMetric(m)}
-                      aria-label={`Edit ${m.title}`}
-                      className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => handleArchive(m.id)}
-                      aria-label={`Archive ${m.title}`}
+                    />
+                    <RowArchiveButton
+                      label={`Archive ${m.title}`}
                       title="Archive metric"
-                      className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                    >
-                      <Archive className="h-3.5 w-3.5" />
-                    </button>
+                      disabled={isPending}
+                      onClick={() =>
+                        runAction(() => archiveGrowthMetricAction(m.id), {
+                          errorMessage: "Failed to archive metric.",
+                        })
+                      }
+                    />
                   </>
                 )}
 
-                {confirmDeleteId === m.id ? (
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => handleDelete(m.id)}
-                    className="h-7 rounded-full bg-[var(--pill-negative-bg)] px-2.5 text-xs font-medium text-[var(--pill-negative-ink)]"
-                  >
-                    Confirm
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteId(m.id)}
-                    aria-label={`Delete ${m.title}`}
-                    title="Delete metric (logged entries are kept)"
-                    className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--negative)]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                <ConfirmDeleteButton
+                  confirming={confirmDeleteId === m.id}
+                  disabled={isPending}
+                  onRequestConfirm={() => setConfirmDeleteId(m.id)}
+                  onConfirm={() =>
+                    runAction(() => deleteGrowthMetricAction(m.id), {
+                      errorMessage: "Failed to delete metric.",
+                    })
+                  }
+                  label={`Delete ${m.title}`}
+                  title="Delete metric (logged entries are kept)"
+                />
               </div>
             </li>
           ))}

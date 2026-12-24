@@ -1,7 +1,6 @@
 import { format, parseISO, subDays } from "date-fns";
 import {
   computeDebtPartyBalances,
-  computeWalletBalances,
   resolveReportDateRange,
 } from "@/lib/finance-analytics";
 import type { DebtEntryKindValue, WalletTypeValue } from "@/lib/finance-schemas";
@@ -39,6 +38,10 @@ import {
   upsertLifetimeProfile,
   upsertLifetimeWalletRole,
 } from "@/repositories/lifetime.repository";
+import {
+  deriveWalletBalancesFromRows,
+  fallbackWalletBalance,
+} from "@/services/finance/shared";
 
 export interface LifetimeProfileDTO {
   monthlyIncome: number | null;
@@ -139,30 +142,10 @@ async function computeLifetimeSnapshot(userId: string, activeDate: string) {
     roleRows.map((r) => [r.walletId, r.role as LifetimeWalletRoleValue])
   );
 
-  const balanceResult = computeWalletBalances(
-    activeWallets.map((w) => ({
-      id: w.id,
-      initialBalance: Number(w.initialBalance),
-      minBalance: Number(w.minBalance),
-      includeInTotal: w.includeInTotal,
-      isArchived: w.isArchived,
-    })),
-    primaryRows
-      .filter((r): r is typeof r & { walletId: string } => Boolean(r.walletId))
-      .map((r) => ({
-        walletId: r.walletId,
-        type: r.type,
-        amountSum: Number(r._sum.amount ?? BigInt(0)),
-        feeSum: Number(r._sum.feeAmount ?? BigInt(0)),
-      })),
+  const balanceResult = deriveWalletBalancesFromRows(
+    activeWallets,
+    primaryRows,
     incomingRows
-      .filter((r): r is typeof r & { targetWalletId: string } =>
-        Boolean(r.targetWalletId)
-      )
-      .map((r) => ({
-        targetWalletId: r.targetWalletId,
-        amountSum: Number(r._sum.amount ?? BigInt(0)),
-      }))
   );
 
   let essentialWalletBalance = 0;
@@ -170,13 +153,8 @@ async function computeLifetimeSnapshot(userId: string, activeDate: string) {
   let savingsWalletBalance = 0;
 
   const wallets: LifetimeWalletRowDTO[] = activeWallets.map((w) => {
-    const bal = balanceResult.byWalletId.get(w.id) ?? {
-      currentBalance: Number(w.initialBalance),
-      availableBalance: Math.max(
-        0,
-        Number(w.initialBalance) - Number(w.minBalance)
-      ),
-    };
+    const bal =
+      balanceResult.byWalletId.get(w.id) ?? fallbackWalletBalance(w);
     const role = roleByWalletId.get(w.id) ?? null;
     if (role === "ESSENTIAL") essentialWalletBalance += bal.currentBalance;
     else if (role === "OPERATIONAL")

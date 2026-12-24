@@ -49,6 +49,12 @@ function buildLineSegments(
   return segments;
 }
 
+function statusText(p: DailyCompletionPoint): string {
+  if (p.isRestDay) return "Rest day";
+  if (p.dueCount === 0) return "No quests scheduled";
+  return `${p.completedCount}/${p.dueCount} done · ${p.missedCount} missed · ${p.rate}%`;
+}
+
 export function RoutineCompletionChart({
   points,
   avgDailyRate,
@@ -88,12 +94,6 @@ export function RoutineCompletionChart({
   const xLabelStep = count <= 7 ? 1 : count <= 14 ? 2 : 5;
   const lineSegments = buildLineSegments(points, xLine, yPct);
 
-  const statusText = (p: DailyCompletionPoint) => {
-    if (p.isRestDay) return "Rest day";
-    if (p.dueCount === 0) return "No quests scheduled";
-    return `${p.completedCount}/${p.dueCount} done · ${p.missedCount} missed · ${p.rate}%`;
-  };
-
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -109,7 +109,9 @@ export function RoutineCompletionChart({
               {activePoint.focusMinutes > 0 && (
                 <>
                   <span className="mx-1.5 text-[var(--faint)]">·</span>
-                  <span>{formatFocusMinutes(activePoint.focusMinutes)} focus</span>
+                  <span>
+                    {formatFocusMinutes(activePoint.focusMinutes)} focus
+                  </span>
                 </>
               )}
             </>
@@ -148,7 +150,6 @@ export function RoutineCompletionChart({
           role="img"
           aria-label={title}
         >
-          {/* Horizontal gridlines & Y ticks */}
           {yTicks.map((t) => {
             const yy = mode === "VOLUME" ? yVol(t) : yPct(t);
             return (
@@ -174,7 +175,6 @@ export function RoutineCompletionChart({
             );
           })}
 
-          {/* Average daily rate reference line */}
           {mode !== "VOLUME" && avgDailyRate !== null && (
             <g>
               <line
@@ -198,8 +198,7 @@ export function RoutineCompletionChart({
             </g>
           )}
 
-          {/* Plot geometry */}
-          {mode === "LINE" && (
+          {mode === "LINE" ? (
             <g>
               {lineSegments.map((d, idx) => (
                 <path
@@ -271,18 +270,27 @@ export function RoutineCompletionChart({
                 );
               })}
             </g>
-          )}
-
-          {mode === "NORMALIZED" && (
+          ) : (
             <g>
               {points.map((p, i) => {
-                const cx = xCenter(i);
-                const x = cx - barW / 2;
+                const x = xCenter(i) - barW / 2;
                 const isSelected = activePoint?.date === p.date;
                 const isToday = p.date === activeDate;
-                const completedH =
-                  p.rate !== null ? (PLOT_H * p.rate) / 100 : 0;
-                const missedH = p.rate !== null ? PLOT_H - completedH : 0;
+                const isVolume = mode === "VOLUME";
+
+                const totalH = isVolume
+                  ? (PLOT_H * p.dueCount) / maxDue
+                  : PLOT_H;
+                const completedH = isVolume
+                  ? (PLOT_H * p.completedCount) / maxDue
+                  : p.rate !== null
+                    ? (PLOT_H * p.rate) / 100
+                    : 0;
+                const missedH = Math.max(0, totalH - completedH);
+                const topY = isVolume ? PAD_T + PLOT_H - totalH : PAD_T;
+                const hasDue = p.dueCount > 0;
+                const restH = isVolume ? Math.max(8, totalH) : PLOT_H;
+                const restY = isVolume ? PAD_T + PLOT_H - restH : PAD_T;
 
                 return (
                   <g
@@ -296,18 +304,27 @@ export function RoutineCompletionChart({
                     onClick={() => setSelectedIdx(i)}
                     opacity={isToday ? 0.8 : 1}
                   >
-                    {p.isRestDay ? (
+                    {isVolume && (
                       <rect
                         x={x}
                         y={PAD_T}
                         width={barW}
                         height={PLOT_H}
+                        fill="transparent"
+                      />
+                    )}
+                    {p.isRestDay ? (
+                      <rect
+                        x={x}
+                        y={restY}
+                        width={barW}
+                        height={restH}
                         rx={2}
                         fill="var(--pill-warning-bg)"
                         stroke="var(--warning)"
                         strokeWidth={1}
                       />
-                    ) : p.dueCount === 0 ? (
+                    ) : !hasDue && !isVolume ? (
                       <rect
                         x={x}
                         y={PAD_T + PLOT_H - 4}
@@ -316,91 +333,7 @@ export function RoutineCompletionChart({
                         rx={1}
                         fill="var(--border)"
                       />
-                    ) : (
-                      <>
-                        {missedH > 0 && (
-                          <rect
-                            x={x}
-                            y={PAD_T}
-                            width={barW}
-                            height={missedH}
-                            rx={2}
-                            fill="var(--heat-0)"
-                          />
-                        )}
-                        {completedH > 0 && (
-                          <rect
-                            x={x}
-                            y={PAD_T + missedH}
-                            width={barW}
-                            height={completedH}
-                            rx={2}
-                            fill="var(--accent)"
-                          />
-                        )}
-                      </>
-                    )}
-                    {isSelected && (
-                      <rect
-                        x={x - 1}
-                        y={PAD_T - 1}
-                        width={barW + 2}
-                        height={PLOT_H + 2}
-                        rx={2}
-                        fill="none"
-                        stroke="var(--text)"
-                        strokeWidth={1}
-                      />
-                    )}
-                  </g>
-                );
-              })}
-            </g>
-          )}
-
-          {mode === "VOLUME" && (
-            <g>
-              {points.map((p, i) => {
-                const cx = xCenter(i);
-                const x = cx - barW / 2;
-                const isSelected = activePoint?.date === p.date;
-                const isToday = p.date === activeDate;
-                const totalH = (PLOT_H * p.dueCount) / maxDue;
-                const completedH = (PLOT_H * p.completedCount) / maxDue;
-                const missedH = Math.max(0, totalH - completedH);
-                const topY = PAD_T + PLOT_H - totalH;
-
-                return (
-                  <g
-                    key={p.date}
-                    tabIndex={0}
-                    role="button"
-                    aria-label={`${p.date}: ${statusText(p)}`}
-                    className="cursor-pointer outline-none"
-                    onMouseEnter={() => setSelectedIdx(i)}
-                    onFocus={() => setSelectedIdx(i)}
-                    onClick={() => setSelectedIdx(i)}
-                    opacity={isToday ? 0.8 : 1}
-                  >
-                    <rect
-                      x={x}
-                      y={PAD_T}
-                      width={barW}
-                      height={PLOT_H}
-                      fill="transparent"
-                    />
-                    {p.isRestDay ? (
-                      <rect
-                        x={x}
-                        y={PAD_T + PLOT_H - Math.max(8, totalH)}
-                        width={barW}
-                        height={Math.max(8, totalH)}
-                        rx={2}
-                        fill="var(--pill-warning-bg)"
-                        stroke="var(--warning)"
-                        strokeWidth={1}
-                      />
-                    ) : p.dueCount > 0 ? (
+                    ) : hasDue ? (
                       <>
                         {missedH > 0 && (
                           <rect
@@ -424,7 +357,7 @@ export function RoutineCompletionChart({
                         )}
                       </>
                     ) : null}
-                    {isSelected && p.dueCount > 0 && (
+                    {isSelected && (!isVolume || p.dueCount > 0) && (
                       <rect
                         x={x - 1}
                         y={topY - 1}
@@ -442,7 +375,6 @@ export function RoutineCompletionChart({
             </g>
           )}
 
-          {/* X-axis date labels */}
           {points.map((p, i) => {
             const isEdge = i === count - 1;
             if (i % xLabelStep !== 0 && !isEdge) return null;
@@ -452,9 +384,7 @@ export function RoutineCompletionChart({
                 key={`x-${p.date}`}
                 x={xx}
                 y={SVG_H - 6}
-                textAnchor={
-                  i === 0 ? "start" : isEdge ? "end" : "middle"
-                }
+                textAnchor={i === 0 ? "start" : isEdge ? "end" : "middle"}
                 fontSize={11}
                 fill="var(--faint)"
               >
@@ -465,7 +395,6 @@ export function RoutineCompletionChart({
         </svg>
       </div>
 
-      {/* Minimal inline legend */}
       <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--faint)]">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 rounded-xs bg-[var(--accent)]" />

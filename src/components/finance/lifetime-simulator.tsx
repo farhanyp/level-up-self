@@ -3,7 +3,6 @@
 import { useId, useMemo, useState } from "react";
 import {
   formatRupiah,
-  formatRupiahInput,
   parseRupiahToNumber,
   sanitizeIntInput,
 } from "@/lib/formatters";
@@ -11,6 +10,7 @@ import {
   formatLifeDuration,
   simulatePurchaseOrCredit,
 } from "@/lib/lifetime-analytics";
+import { INPUT_CLASS, RupiahInput } from "@/components/ui/form-controls";
 
 export function LifetimeSimulator({
   activeDate,
@@ -55,9 +55,6 @@ export function LifetimeSimulator({
       tenorRaw,
     ]
   );
-
-  const inputClass =
-    "h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--faint)] outline-none focus:border-[var(--text)]";
 
   if (effectiveDailyBurn <= 0) {
     return (
@@ -112,23 +109,12 @@ export function LifetimeSimulator({
           >
             Cash price (Rp)
           </label>
-          <div className="relative">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--muted)]"
-            >
-              Rp
-            </span>
-            <input
-              id={`${formId}-cash-price`}
-              type="text"
-              inputMode="numeric"
-              value={cashPriceRaw}
-              onChange={(e) => setCashPriceRaw(formatRupiahInput(e.target.value))}
-              placeholder="500.000"
-              className={`num ${inputClass} pl-9`}
-            />
-          </div>
+          <RupiahInput
+            id={`${formId}-cash-price`}
+            value={cashPriceRaw}
+            onValueChange={setCashPriceRaw}
+            placeholder="500.000"
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -139,25 +125,12 @@ export function LifetimeSimulator({
             >
               Monthly installment (Rp)
             </label>
-            <div className="relative">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--muted)]"
-              >
-                Rp
-              </span>
-              <input
-                id={`${formId}-installment`}
-                type="text"
-                inputMode="numeric"
-                value={installmentRaw}
-                onChange={(e) =>
-                  setInstallmentRaw(formatRupiahInput(e.target.value))
-                }
-                placeholder="300.000"
-                className={`num ${inputClass} pl-9`}
-              />
-            </div>
+            <RupiahInput
+              id={`${formId}-installment`}
+              value={installmentRaw}
+              onValueChange={setInstallmentRaw}
+              placeholder="300.000"
+            />
           </div>
 
           <div>
@@ -174,7 +147,7 @@ export function LifetimeSimulator({
               value={tenorRaw}
               onChange={(e) => setTenorRaw(sanitizeIntInput(e.target.value))}
               placeholder="12"
-              className={`num ${inputClass}`}
+              className={`num ${INPUT_CLASS}`}
             />
           </div>
 
@@ -185,23 +158,12 @@ export function LifetimeSimulator({
             >
               Down payment (optional)
             </label>
-            <div className="relative">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--muted)]"
-              >
-                Rp
-              </span>
-              <input
-                id={`${formId}-dp`}
-                type="text"
-                inputMode="numeric"
-                value={dpRaw}
-                onChange={(e) => setDpRaw(formatRupiahInput(e.target.value))}
-                placeholder="0"
-                className={`num ${inputClass} pl-9`}
-              />
-            </div>
+            <RupiahInput
+              id={`${formId}-dp`}
+              value={dpRaw}
+              onValueChange={setDpRaw}
+              placeholder="0"
+            />
           </div>
 
           <div>
@@ -211,25 +173,12 @@ export function LifetimeSimulator({
             >
               Cash price reference (optional)
             </label>
-            <div className="relative">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--muted)]"
-              >
-                Rp
-              </span>
-              <input
-                id={`${formId}-ref-cash`}
-                type="text"
-                inputMode="numeric"
-                value={cashPriceRaw}
-                onChange={(e) =>
-                  setCashPriceRaw(formatRupiahInput(e.target.value))
-                }
-                placeholder="3.000.000"
-                className={`num ${inputClass} pl-9`}
-              />
-            </div>
+            <RupiahInput
+              id={`${formId}-ref-cash`}
+              value={cashPriceRaw}
+              onValueChange={setCashPriceRaw}
+              placeholder="3.000.000"
+            />
           </div>
         </div>
       )}
@@ -252,9 +201,7 @@ export function LifetimeSimulator({
           </div>
 
           <div className="rounded-xl border border-[var(--border)] bg-[var(--ground)] p-3.5">
-            <div className="text-xs text-[var(--muted)]">
-              Runway projection
-            </div>
+            <div className="text-xs text-[var(--muted)]">Runway projection</div>
             <div className="num mt-1 text-lg font-medium text-[var(--text)]">
               {formatLifeDuration(result.beforeDays, { compact: true })} →{" "}
               {formatLifeDuration(result.afterDays, { compact: true })}
@@ -266,7 +213,9 @@ export function LifetimeSimulator({
 
           <div className="rounded-xl border border-[var(--border)] bg-[var(--ground)] p-3.5">
             <div className="text-xs text-[var(--muted)]">
-              {mode === "CREDIT" ? "Daily burn impact" : "Position after purchase"}
+              {mode === "CREDIT"
+                ? "Daily burn impact"
+                : "Position after purchase"}
             </div>
             {mode === "CREDIT" ? (
               <>

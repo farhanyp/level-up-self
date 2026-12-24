@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import type { GrowthMetricDTO } from "@/lib/cached-queries";
 import {
   formatMetricValue,
@@ -12,6 +13,7 @@ import {
 import { logGrowthEntryAction } from "@/actions/growth-actions";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { INPUT_SM_CLASS } from "@/components/ui/form-controls";
 import { StatusPill } from "@/components/ui/status-pill";
 
 export function GrowthQuickLog({
@@ -88,7 +90,18 @@ export function GrowthQuickLog({
           <li key={m.id} className="space-y-2.5 py-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {m.direction === "UP" ? (
+                    <TrendingUp
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--faint)]"
+                    />
+                  ) : (
+                    <TrendingDown
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--faint)]"
+                    />
+                  )}
                   <span className="text-sm font-medium text-[var(--text)]">
                     {m.title}
                   </span>
@@ -146,7 +159,7 @@ export function GrowthQuickLog({
                     }))
                   }
                   placeholder={m.todayValue !== null ? String(m.todayValue) : "0"}
-                  className="num h-9 w-24 rounded-lg border border-[var(--control)] bg-[var(--ground)] px-2.5 text-xs text-[var(--text)] outline-none focus:border-[var(--text)]"
+                  className={`num ${INPUT_SM_CLASS} w-24 text-xs`}
                 />
                 <span>{m.unit}</span>
               </label>
@@ -160,7 +173,7 @@ export function GrowthQuickLog({
                   setNotes((prev) => ({ ...prev, [m.id]: e.target.value }))
                 }
                 placeholder="Note (optional)"
-                className="h-9 min-w-36 flex-1 rounded-lg border border-[var(--control)] bg-[var(--ground)] px-2.5 text-xs text-[var(--text)] placeholder:text-[var(--faint)] outline-none focus:border-[var(--text)]"
+                className={`${INPUT_SM_CLASS} min-w-36 flex-1 text-xs`}
               />
 
               <Button type="submit" variant="secondary" disabled={busy}>

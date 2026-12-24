@@ -353,41 +353,30 @@ export async function getSummaryAnalyticsData(
       buildDailyPoint(format(d, "yyyy-MM-dd"), subset, true)
     );
 
-  const thisWeek = summarizePeriodRates(
-    makeRangePoints(weekStart, today < weekEnd ? today : weekEnd, questSchedules)
-  );
-  const lastWeek = summarizePeriodRates(
-    makeRangePoints(prevWeekStart, prevWeekEnd, questSchedules)
-  );
-  const thisMonth = summarizePeriodRates(
-    makeRangePoints(
-      monthStart,
-      today < monthEnd ? today : monthEnd,
-      questSchedules
-    )
-  );
-  const dailySeries30d = makeRangePoints(thirtyStartDate, today, questSchedules);
-
-  const disciplineStats = {
+  const computePeriodBundle = (subset: typeof questSchedules) => ({
     thisWeek: summarizePeriodRates(
       makeRangePoints(
         weekStart,
         today < weekEnd ? today : weekEnd,
-        disciplineSchedules
+        subset
       )
     ),
     lastWeek: summarizePeriodRates(
-      makeRangePoints(prevWeekStart, prevWeekEnd, disciplineSchedules)
+      makeRangePoints(prevWeekStart, prevWeekEnd, subset)
     ),
     thisMonth: summarizePeriodRates(
       makeRangePoints(
         monthStart,
         today < monthEnd ? today : monthEnd,
-        disciplineSchedules
+        subset
       )
     ),
-    dailySeries30d: makeRangePoints(thirtyStartDate, today, disciplineSchedules),
-  };
+    dailySeries30d: makeRangePoints(thirtyStartDate, today, subset),
+  });
+
+  const { thisWeek, lastWeek, thisMonth, dailySeries30d } =
+    computePeriodBundle(questSchedules);
+  const disciplineStats = computePeriodBundle(disciplineSchedules);
 
   const heatmapYear = eachDayOfInterval({
     start: subDays(today, 364),

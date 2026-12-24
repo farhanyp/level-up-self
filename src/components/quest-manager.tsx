@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Archive, ChevronDown, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Plus } from "lucide-react";
 import type { GrowthMetricDTO, QuestDTO } from "@/lib/cached-queries";
 import { formatFrequencyLabel } from "@/lib/formatters";
 import {
@@ -9,10 +9,18 @@ import {
   deleteQuestAction,
   restoreQuestAction,
 } from "@/actions/quest-actions";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  ConfirmDeleteButton,
+  RowArchiveButton,
+  RowEditButton,
+  RowRestoreButton,
+} from "@/components/ui/row-actions";
 import { StatusPill } from "@/components/ui/status-pill";
 import { UnderlineTabs, type TabOption } from "@/components/ui/underline-tabs";
+import { useAsyncAction } from "@/components/ui/use-async-action";
 import { GrowthManager } from "./growth-manager";
 import { QuestFormModal } from "./quest-form-modal";
 import { useWs } from "./ws-provider";
@@ -68,9 +76,8 @@ export function QuestManager({
   const [modalQuest, setModalQuest] = useState<QuestDTO | null | undefined>(
     undefined
   );
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
+    useAsyncAction("Action failed.");
 
   const archivedQuestCount = initialQuests.filter((q) => q.isArchived).length;
   const tabsWithCounts: TabOption<ManageTab>[] = TABS.map((t) =>
@@ -90,62 +97,22 @@ export function QuestManager({
     .filter((q) => !q.isArchived)
     .map((q) => ({ id: q.id, title: q.title }));
 
-  const handleArchive = (questId: string) => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        const summary = await archiveQuestAction(questId);
-        setTodaySummary(summary);
-        setConfirmDeleteId(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to archive quest.");
-      }
-    });
-  };
-
-  const handleRestore = (questId: string) => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        const summary = await restoreQuestAction(questId);
-        setTodaySummary(summary);
-        setConfirmDeleteId(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to restore quest.");
-      }
-    });
-  };
-
-  const handleDelete = (questId: string) => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        const summary = await deleteQuestAction(questId);
-        setTodaySummary(summary);
-        setConfirmDeleteId(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to delete quest.");
-        setConfirmDeleteId(null);
-      }
-    });
-  };
-
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-[var(--text)]">Manage</h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Configure daily routine quests and progressive growth metrics.
-            Deleting an item keeps its past logs, focus sessions, and linked
-            data intact.
+          <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
+            Manage
+          </h1>
+          <p className="num mt-0.5 text-xs text-[var(--muted)]">
+            {routineOptions.length} active · {archivedQuestCount} archived
           </p>
         </div>
 
         {section === "ROUTINES" && (
           <Button type="button" onClick={() => setModalQuest(null)}>
-            <Plus className="h-4 w-4" />
-            New quest
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            <span>New quest</span>
           </Button>
         )}
       </div>
@@ -165,15 +132,7 @@ export function QuestManager({
         />
       ) : (
         <>
-          {error && (
-            <p
-              role="alert"
-              aria-live="polite"
-              className="rounded-xl bg-[var(--pill-negative-bg)] px-4 py-3 text-sm text-[var(--pill-negative-ink)]"
-            >
-              {error}
-            </p>
-          )}
+          {error && <AlertBanner>{error}</AlertBanner>}
 
           <UnderlineTabs
             tabs={tabsWithCounts}
@@ -240,59 +199,57 @@ export function QuestManager({
                       </StatusPill>
 
                       {q.isArchived ? (
-                        <button
-                          type="button"
+                        <RowRestoreButton
+                          label={`Restore ${q.title}`}
                           disabled={isPending}
-                          onClick={() => handleRestore(q.id)}
-                          aria-label={`Restore ${q.title}`}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--control)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          <span>Restore</span>
-                        </button>
+                          onClick={() =>
+                            runAction(
+                              async () => {
+                                setTodaySummary(await restoreQuestAction(q.id));
+                              },
+                              { errorMessage: "Failed to restore quest." }
+                            )
+                          }
+                        />
                       ) : (
                         <>
-                          <button
-                            type="button"
+                          <RowEditButton
+                            label={`Edit ${q.title}`}
                             onClick={() => setModalQuest(q)}
-                            aria-label={`Edit ${q.title}`}
-                            className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={() => handleArchive(q.id)}
-                            aria-label={`Archive ${q.title}`}
+                          />
+                          <RowArchiveButton
+                            label={`Archive ${q.title}`}
                             title="Archive quest"
-                            className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                          >
-                            <Archive className="h-3.5 w-3.5" />
-                          </button>
+                            disabled={isPending}
+                            onClick={() =>
+                              runAction(
+                                async () => {
+                                  setTodaySummary(
+                                    await archiveQuestAction(q.id)
+                                  );
+                                },
+                                { errorMessage: "Failed to archive quest." }
+                              )
+                            }
+                          />
                         </>
                       )}
 
-                      {confirmDeleteId === q.id ? (
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() => handleDelete(q.id)}
-                          className="h-7 rounded-full bg-[var(--pill-negative-bg)] px-2.5 text-xs font-medium text-[var(--pill-negative-ink)]"
-                        >
-                          Confirm
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(q.id)}
-                          aria-label={`Delete ${q.title}`}
-                          title="Delete quest (logs, focus sessions, and linked metrics are kept)"
-                          className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--negative)]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                      <ConfirmDeleteButton
+                        confirming={confirmDeleteId === q.id}
+                        disabled={isPending}
+                        onRequestConfirm={() => setConfirmDeleteId(q.id)}
+                        onConfirm={() =>
+                          runAction(
+                            async () => {
+                              setTodaySummary(await deleteQuestAction(q.id));
+                            },
+                            { errorMessage: "Failed to delete quest." }
+                          )
+                        }
+                        label={`Delete ${q.title}`}
+                        title="Delete quest (logs, focus sessions, and linked metrics are kept)"
+                      />
                     </div>
                   </li>
                 );

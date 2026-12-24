@@ -1,0 +1,193 @@
+"use client";
+
+import type {
+  DebtPartyOptionDTO,
+  TransactionDebtDTO,
+} from "@/lib/cached-queries";
+import {
+  DEBT_ENTRY_KINDS,
+  type DebtEntryKindValue,
+} from "@/lib/finance-schemas";
+import { formatRupiah } from "@/lib/formatters";
+import {
+  INPUT_CLASS,
+  OPTION_CLASS,
+  RupiahInput,
+} from "@/components/ui/form-controls";
+
+export function DebtLinkSection({
+  formId,
+  debtParties,
+  initialDebtEntry,
+  debtPartyChoice,
+  onDebtPartyChoiceChange,
+  debtKind,
+  onDebtKindChange,
+  newDebtPartyName,
+  onNewDebtPartyNameChange,
+  debtAmountRaw,
+  onDebtAmountRawChange,
+  amountRaw,
+  selectedDebtPartyName,
+  effectiveDebtAmount,
+  onClearError,
+}: {
+  formId: string;
+  debtParties: DebtPartyOptionDTO[];
+  initialDebtEntry?: TransactionDebtDTO | null;
+  debtPartyChoice: string;
+  onDebtPartyChoiceChange: (value: string) => void;
+  debtKind: DebtEntryKindValue;
+  onDebtKindChange: (value: DebtEntryKindValue) => void;
+  newDebtPartyName: string;
+  onNewDebtPartyNameChange: (value: string) => void;
+  debtAmountRaw: string;
+  onDebtAmountRawChange: (value: string) => void;
+  amountRaw: string;
+  selectedDebtPartyName: string;
+  effectiveDebtAmount: number;
+  onClearError: () => void;
+}) {
+  const isCreatingDebtParty = debtPartyChoice === "__new__";
+
+  return (
+    <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--ground)] p-3">
+      <div>
+        <label
+          htmlFor={`${formId}-debt-party`}
+          className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
+        >
+          Link to person / debt (optional)
+        </label>
+        <select
+          id={`${formId}-debt-party`}
+          name="debtPartyId"
+          value={debtPartyChoice}
+          onChange={(e) => {
+            onDebtPartyChoiceChange(e.target.value);
+            if (!e.target.value) {
+              onNewDebtPartyNameChange("");
+              onDebtAmountRawChange("");
+            }
+            onClearError();
+          }}
+          className={INPUT_CLASS}
+        >
+          <option value="" className={OPTION_CLASS}>
+            None (use my wallet)
+          </option>
+          {debtParties.map((p) => (
+            <option key={p.id} value={p.id} className={OPTION_CLASS}>
+              {p.name}
+            </option>
+          ))}
+          {initialDebtEntry &&
+            !debtParties.some((p) => p.id === initialDebtEntry.partyId) && (
+              <option value={initialDebtEntry.partyId} className={OPTION_CLASS}>
+                {initialDebtEntry.partyName}
+              </option>
+            )}
+          <option value="__new__" className={OPTION_CLASS}>
+            + Add new person...
+          </option>
+        </select>
+      </div>
+
+      {debtPartyChoice !== "" && (
+        <div className="space-y-2.5">
+          <fieldset className="space-y-1.5">
+            <legend className="text-xs font-medium text-[var(--muted)]">
+              Debt effect
+            </legend>
+            <div className="grid grid-cols-2 gap-2">
+              {DEBT_ENTRY_KINDS.map((k) => (
+                <label
+                  key={k}
+                  htmlFor={`${formId}-debt-kind-${k}`}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                    debtKind === k
+                      ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
+                      : "border-[var(--control)] bg-[var(--surface)] text-[var(--muted)]"
+                  }`}
+                >
+                  <input
+                    id={`${formId}-debt-kind-${k}`}
+                    type="radio"
+                    name="debtKind"
+                    value={k}
+                    checked={debtKind === k}
+                    onChange={() => onDebtKindChange(k)}
+                    className="accent-[var(--text)]"
+                  />
+                  <span>
+                    {k === "ADD" ? "Add to my debt (+)" : "Pay off debt (-)"}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div
+            className={
+              isCreatingDebtParty
+                ? "grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+                : ""
+            }
+          >
+            {isCreatingDebtParty && (
+              <div>
+                <label
+                  htmlFor={`${formId}-debt-new`}
+                  className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
+                >
+                  Person / entity name
+                </label>
+                <input
+                  id={`${formId}-debt-new`}
+                  name="newDebtPartyName"
+                  type="text"
+                  required
+                  maxLength={60}
+                  value={newDebtPartyName}
+                  onChange={(e) => {
+                    onNewDebtPartyNameChange(e.target.value);
+                    onClearError();
+                  }}
+                  placeholder="e.g. Budi"
+                  className={INPUT_CLASS}
+                />
+              </div>
+            )}
+            <div>
+              <label
+                htmlFor={`${formId}-debt-amount`}
+                className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
+              >
+                Debt amount (blank = full amount)
+              </label>
+              <RupiahInput
+                id={`${formId}-debt-amount`}
+                name="debtAmount"
+                value={debtAmountRaw}
+                onValueChange={onDebtAmountRawChange}
+                placeholder={amountRaw || "0"}
+                aria-describedby={`${formId}-debt-preview`}
+              />
+            </div>
+          </div>
+
+          <p
+            id={`${formId}-debt-preview`}
+            className="num text-xs text-[var(--muted)]"
+          >
+            {selectedDebtPartyName
+              ? debtKind === "REPAY"
+                ? `Reduces my debt to ${selectedDebtPartyName} by ${formatRupiah(effectiveDebtAmount)}.`
+                : `Adds ${formatRupiah(effectiveDebtAmount)} to my debt to ${selectedDebtPartyName}.`
+              : "Enter a name to link this transaction."}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

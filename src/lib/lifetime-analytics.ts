@@ -106,7 +106,7 @@ export function computeSurvivalItemPaidAmount(
   return Math.min(item.monthlyAmount, Math.max(0, catPaid));
 }
 
-function addWholeDays(activeDate: string, days: number): string | null {
+export function addWholeDays(activeDate: string, days: number): string | null {
   if (!Number.isFinite(days) || days < 0) return null;
   const base = parseISO(activeDate);
   if (Number.isNaN(base.getTime())) return null;

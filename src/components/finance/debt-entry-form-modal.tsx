@@ -9,7 +9,9 @@ import {
   parseRupiahToNumber,
 } from "@/lib/formatters";
 import { createDebtEntryAction } from "@/actions/finance-actions";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
+import { INPUT_CLASS, RupiahInput } from "@/components/ui/form-controls";
 import { Modal } from "@/components/ui/modal";
 
 export function DebtEntryFormModal({
@@ -68,21 +70,10 @@ export function DebtEntryFormModal({
     });
   };
 
-  const inputClass =
-    "h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--faint)] outline-none focus:border-[var(--text)]";
-
   return (
     <Modal title={`Record debt entry · ${party.name}`} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <p
-            role="alert"
-            aria-live="polite"
-            className="rounded-lg bg-[var(--pill-negative-bg)] px-3 py-2 text-xs text-[var(--pill-negative-ink)]"
-          >
-            {error}
-          </p>
-        )}
+        {error && <AlertBanner compact>{error}</AlertBanner>}
 
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-[var(--text)]">
@@ -130,29 +121,18 @@ export function DebtEntryFormModal({
           >
             Amount
           </label>
-          <div className="relative">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--muted)]"
-            >
-              Rp
-            </span>
-            <input
-              id={`${formId}-amount`}
-              name="amount"
-              type="text"
-              inputMode="numeric"
-              required
-              value={amountRaw}
-              onChange={(e) => {
-                setAmountRaw(formatRupiahInput(e.target.value));
-                if (error) setError(null);
-              }}
-              placeholder="50.000"
-              aria-describedby={`${formId}-amount-preview`}
-              className={`num ${inputClass} pl-9`}
-            />
-          </div>
+          <RupiahInput
+            id={`${formId}-amount`}
+            name="amount"
+            required
+            value={amountRaw}
+            onValueChange={(next) => {
+              setAmountRaw(next);
+              if (error) setError(null);
+            }}
+            placeholder="50.000"
+            aria-describedby={`${formId}-amount-preview`}
+          />
           <span
             id={`${formId}-amount-preview`}
             className="num mt-1 block text-xs text-[var(--muted)]"
@@ -185,7 +165,7 @@ export function DebtEntryFormModal({
                   ? "e.g. Pakai uang / ditalangin dulu"
                   : "e.g. Bayar hutang / cicilan"
               }
-              className={inputClass}
+              className={INPUT_CLASS}
             />
           </div>
           <div>
@@ -202,7 +182,7 @@ export function DebtEntryFormModal({
               required
               value={entryDate}
               onChange={(e) => setEntryDate(e.target.value)}
-              className={`num ${inputClass}`}
+              className={`num ${INPUT_CLASS}`}
             />
           </div>
         </div>
@@ -222,7 +202,7 @@ export function DebtEntryFormModal({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Additional details"
-            className={inputClass}
+            className={INPUT_CLASS}
           />
         </div>
 

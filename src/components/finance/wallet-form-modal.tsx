@@ -2,23 +2,23 @@
 
 import { useId, useState, useTransition } from "react";
 import type { WalletDTO } from "@/lib/cached-queries";
-import { WALLET_TYPES, type WalletTypeValue } from "@/lib/finance-schemas";
+import {
+  WALLET_TYPES,
+  WALLET_TYPE_LABELS,
+  type WalletTypeValue,
+} from "@/lib/finance-schemas";
 import {
   formatRupiah,
   formatRupiahInput,
   parseRupiahToNumber,
 } from "@/lib/formatters";
 import { createWalletAction, updateWalletAction } from "@/actions/finance-actions";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
+import { INPUT_CLASS, RupiahInput } from "@/components/ui/form-controls";
 import { Modal } from "@/components/ui/modal";
 
-export const WALLET_TYPE_LABELS: Record<WalletTypeValue, string> = {
-  CASH: "Cash",
-  BANK: "Bank",
-  E_WALLET: "E-Wallet",
-  BUDGET_ENVELOPE: "Envelope",
-  SAVINGS: "Savings",
-};
+export { WALLET_TYPE_LABELS };
 
 export function WalletFormModal({
   initialWallet,
@@ -86,24 +86,13 @@ export function WalletFormModal({
     });
   };
 
-  const inputClass =
-    "h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text)]";
-
   return (
     <Modal
       title={initialWallet ? "Edit wallet" : "New wallet"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <p
-            role="alert"
-            aria-live="polite"
-            className="rounded-lg bg-[var(--pill-negative-bg)] px-3 py-2 text-xs text-[var(--pill-negative-ink)]"
-          >
-            {error}
-          </p>
-        )}
+        {error && <AlertBanner compact>{error}</AlertBanner>}
 
         <div className="grid grid-cols-3 gap-2.5">
           <div className="col-span-2">
@@ -121,7 +110,7 @@ export function WalletFormModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Dompet Listrik"
-              className={inputClass}
+              className={INPUT_CLASS}
             />
           </div>
           <div>
@@ -136,7 +125,7 @@ export function WalletFormModal({
               name="type"
               value={type}
               onChange={(e) => setType(e.target.value as WalletTypeValue)}
-              className={inputClass}
+              className={INPUT_CLASS}
             >
               {WALLET_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -155,18 +144,13 @@ export function WalletFormModal({
             >
               Initial balance (Rp)
             </label>
-            <input
+            <RupiahInput
               id={`${formId}-initial`}
               name="initialBalance"
-              type="text"
-              inputMode="numeric"
               value={initialBalance}
-              onChange={(e) =>
-                setInitialBalance(formatRupiahInput(e.target.value))
-              }
+              onValueChange={setInitialBalance}
               placeholder="0"
               aria-describedby={`${formId}-initial-preview`}
-              className={`num ${inputClass}`}
             />
             <span
               id={`${formId}-initial-preview`}
@@ -182,16 +166,13 @@ export function WalletFormModal({
             >
               Minimum balance (Rp)
             </label>
-            <input
+            <RupiahInput
               id={`${formId}-min`}
               name="minBalance"
-              type="text"
-              inputMode="numeric"
               value={minBalance}
-              onChange={(e) => setMinBalance(formatRupiahInput(e.target.value))}
+              onValueChange={setMinBalance}
               placeholder="0"
               aria-describedby={`${formId}-min-hint`}
-              className={`num ${inputClass}`}
             />
             <span
               id={`${formId}-min-hint`}
@@ -209,17 +190,12 @@ export function WalletFormModal({
           >
             Monthly spending target (optional, Rp)
           </label>
-          <input
+          <RupiahInput
             id={`${formId}-target`}
             name="monthlyTarget"
-            type="text"
-            inputMode="numeric"
             value={monthlyTarget}
-            onChange={(e) =>
-              setMonthlyTarget(formatRupiahInput(e.target.value))
-            }
+            onValueChange={setMonthlyTarget}
             placeholder="e.g. 500.000"
-            className={`num ${inputClass}`}
           />
         </div>
 
@@ -237,7 +213,7 @@ export function WalletFormModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="e.g. Token PLN & tagihan air"
-            className={inputClass}
+            className={INPUT_CLASS}
           />
         </div>
 

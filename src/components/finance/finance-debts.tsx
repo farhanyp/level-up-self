@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import {
-  Archive,
+  ArrowDownLeft,
   ArrowRight,
+  ArrowUpRight,
   ChevronDown,
-  Pencil,
   Plus,
-  RotateCcw,
-  Trash2,
+  User,
+  Users,
 } from "lucide-react";
 import type { DebtPartyDTO, FinanceDebtsPageDTO } from "@/lib/cached-queries";
 import { formatRupiah, formatSignedRupiah } from "@/lib/formatters";
@@ -19,11 +19,19 @@ import {
   deleteDebtPartyAction,
   restoreDebtPartyAction,
 } from "@/actions/finance-actions";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { DividedKpiStrip } from "@/components/ui/divided-kpi-strip";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  ConfirmDeleteButton,
+  RowArchiveButton,
+  RowEditButton,
+  RowRestoreButton,
+} from "@/components/ui/row-actions";
 import { StatusPill } from "@/components/ui/status-pill";
 import { UnderlineTabs, type TabOption } from "@/components/ui/underline-tabs";
+import { useAsyncAction } from "@/components/ui/use-async-action";
 import { DebtEntryFormModal } from "./debt-entry-form-modal";
 import { DebtPartyFormModal } from "./debt-party-form-modal";
 
@@ -41,14 +49,8 @@ export function FinanceDebts({ data }: { data: FinanceDebtsPageDTO }) {
     undefined
   );
   const [entryParty, setEntryParty] = useState<DebtPartyDTO | null>(null);
-  const [confirmDeletePartyId, setConfirmDeletePartyId] = useState<string | null>(
-    null
-  );
-  const [confirmDeleteEntryId, setConfirmDeleteEntryId] = useState<string | null>(
-    null
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
+    useAsyncAction("Action failed.");
 
   const filtered = data.parties.filter((p) => {
     if (tab === "ARCHIVED") return p.isArchived;
@@ -57,36 +59,21 @@ export function FinanceDebts({ data }: { data: FinanceDebtsPageDTO }) {
     return true;
   });
 
-  const runAction = (fn: () => Promise<void>) => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        await fn();
-        setConfirmDeletePartyId(null);
-        setConfirmDeleteEntryId(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Action failed.");
-        setConfirmDeletePartyId(null);
-        setConfirmDeleteEntryId(null);
-      }
-    });
-  };
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-[var(--text)]">Debts</h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Track money you owe others when you spend or use their funds.
-            Linking a name on a transaction adds to (or pays off) your debt to
-            them.
+          <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
+            Debts
+          </h1>
+          <p className="num mt-0.5 text-xs text-[var(--muted)]">
+            Payable · {data.openPartiesCount} open
           </p>
         </div>
 
         <Button type="button" onClick={() => setPartyModal(null)}>
-          <Plus className="h-4 w-4" />
-          Add person
+          <Plus aria-hidden="true" className="h-4 w-4" />
+          <span>Person</span>
         </Button>
       </div>
 
@@ -95,30 +82,24 @@ export function FinanceDebts({ data }: { data: FinanceDebtsPageDTO }) {
           {
             label: "You owe",
             value: formatRupiah(data.totalYouOwe),
-            subline: "Active unpaid debt",
+            icon: ArrowUpRight,
+            tone: data.totalYouOwe > 0 ? "warning" : "default",
           },
           {
-            label: "Open people",
+            label: "Open",
             value: String(data.openPartiesCount),
-            subline: "With non-zero balance",
+            icon: Users,
           },
           {
-            label: "Overpaid / owed to you",
+            label: "Overpaid",
             value: formatRupiah(data.totalOwedToMe),
-            subline: "If you paid more than owed",
+            icon: ArrowDownLeft,
+            tone: data.totalOwedToMe > 0 ? "positive" : "default",
           },
         ]}
       />
 
-      {error && (
-        <p
-          role="alert"
-          aria-live="polite"
-          className="rounded-xl bg-[var(--pill-negative-bg)] px-4 py-3 text-sm text-[var(--pill-negative-ink)]"
-        >
-          {error}
-        </p>
-      )}
+      {error && <AlertBanner>{error}</AlertBanner>}
 
       <UnderlineTabs
         tabs={TABS}
@@ -129,12 +110,13 @@ export function FinanceDebts({ data }: { data: FinanceDebtsPageDTO }) {
 
       {filtered.length === 0 ? (
         <EmptyState
+          icon={Users}
           message={
             tab === "ARCHIVED"
               ? "No archived people."
               : tab === "SETTLED"
-                ? "No settled balances yet."
-                : "No people yet. Add someone here or link a new name when recording a transaction."
+                ? "No settled balances."
+                : "No people yet."
           }
         />
       ) : (
@@ -142,20 +124,27 @@ export function FinanceDebts({ data }: { data: FinanceDebtsPageDTO }) {
           {filtered.map((p) => {
             const youOwe = p.netBalance > 0;
             const overpaid = p.netBalance < 0;
+            const partyKey = `party:${p.id}`;
 
             return (
               <li
                 key={p.id}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate text-base font-medium text-[var(--text)]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <User
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 text-[var(--faint)]"
+                      />
+                      <h2 className="truncate text-sm font-semibold text-[var(--text)] sm:text-base">
                         {p.name}
                       </h2>
                       <StatusPill
-                        tone={youOwe ? "warning" : overpaid ? "positive" : "neutral"}
+                        tone={
+                          youOwe ? "warning" : overpaid ? "positive" : "neutral"
+                        }
                       >
                         {youOwe
                           ? "You owe"
@@ -201,65 +190,40 @@ export function FinanceDebts({ data }: { data: FinanceDebtsPageDTO }) {
                       )}
 
                       {p.isArchived ? (
-                        <button
-                          type="button"
+                        <RowRestoreButton
+                          label={`Restore ${p.name}`}
                           disabled={isPending}
                           onClick={() =>
                             runAction(() => restoreDebtPartyAction(p.id))
                           }
-                          aria-label={`Restore ${p.name}`}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--control)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          <span>Restore</span>
-                        </button>
+                        />
                       ) : (
                         <>
-                          <button
-                            type="button"
+                          <RowEditButton
+                            label={`Edit ${p.name}`}
                             onClick={() => setPartyModal(p)}
-                            aria-label={`Edit ${p.name}`}
-                            className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
+                          />
+                          <RowArchiveButton
+                            label={`Archive ${p.name}`}
+                            title="Archive person"
                             disabled={isPending}
                             onClick={() =>
                               runAction(() => archiveDebtPartyAction(p.id))
                             }
-                            aria-label={`Archive ${p.name}`}
-                            title="Archive person"
-                            className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                          >
-                            <Archive className="h-3.5 w-3.5" />
-                          </button>
+                          />
                         </>
                       )}
 
-                      {confirmDeletePartyId === p.id ? (
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() =>
-                            runAction(() => deleteDebtPartyAction(p.id))
-                          }
-                          className="h-7 rounded-full bg-[var(--pill-negative-bg)] px-2.5 text-xs font-medium text-[var(--pill-negative-ink)]"
-                        >
-                          Confirm
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeletePartyId(p.id)}
-                          aria-label={`Delete ${p.name}`}
-                          title="Delete person and debt entries (wallet transactions are kept)"
-                          className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--negative)]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                      <ConfirmDeleteButton
+                        confirming={confirmDeleteId === partyKey}
+                        disabled={isPending}
+                        onRequestConfirm={() => setConfirmDeleteId(partyKey)}
+                        onConfirm={() =>
+                          runAction(() => deleteDebtPartyAction(p.id))
+                        }
+                        label={`Delete ${p.name}`}
+                        title="Delete person and debt entries (wallet transactions are kept)"
+                      />
                     </div>
                   </div>
                 </div>
@@ -282,72 +246,68 @@ export function FinanceDebts({ data }: { data: FinanceDebtsPageDTO }) {
                     </summary>
 
                     <ul className="mt-2 divide-y divide-[var(--rule)]">
-                      {p.entries.map((entry) => (
-                        <li
-                          key={entry.id}
-                          className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-medium text-[var(--text)]">
-                                {entry.title}
+                      {p.entries.map((entry) => {
+                        const entryKey = `entry:${entry.id}`;
+                        return (
+                          <li
+                            key={entry.id}
+                            className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-medium text-[var(--text)]">
+                                  {entry.title}
+                                </span>
+                                {entry.transactionId && (
+                                  <StatusPill tone="neutral">
+                                    Linked tx
+                                  </StatusPill>
+                                )}
+                              </div>
+                              <div className="num mt-0.5 text-[var(--faint)]">
+                                {entry.activeDate}
+                                {entry.note ? ` · ${entry.note}` : ""}
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span
+                                className={`num font-medium ${
+                                  entry.kind === "ADD"
+                                    ? "text-[var(--warning)]"
+                                    : "text-[var(--positive)]"
+                                }`}
+                              >
+                                {formatSignedRupiah(
+                                  entry.kind === "ADD"
+                                    ? entry.amount
+                                    : -entry.amount
+                                )}
                               </span>
-                              {entry.transactionId && (
-                                <StatusPill tone="neutral">Linked tx</StatusPill>
-                              )}
-                            </div>
-                            <div className="num mt-0.5 text-[var(--faint)]">
-                              {entry.activeDate}
-                              {entry.note ? ` · ${entry.note}` : ""}
-                            </div>
-                          </div>
 
-                          <div className="flex shrink-0 items-center gap-2">
-                            <span
-                              className={`num font-medium ${
-                                entry.kind === "ADD"
-                                  ? "text-[var(--warning)]"
-                                  : "text-[var(--positive)]"
-                              }`}
-                            >
-                              {formatSignedRupiah(
-                                entry.kind === "ADD"
-                                  ? entry.amount
-                                  : -entry.amount
-                              )}
-                            </span>
-
-                            {confirmDeleteEntryId === entry.id ? (
-                              <button
-                                type="button"
+                              <ConfirmDeleteButton
+                                size="sm"
+                                confirming={confirmDeleteId === entryKey}
                                 disabled={isPending}
-                                onClick={() =>
+                                onRequestConfirm={() =>
+                                  setConfirmDeleteId(entryKey)
+                                }
+                                onConfirm={() =>
                                   runAction(() =>
                                     deleteDebtEntryAction(entry.id)
                                   )
                                 }
-                                className="h-6 rounded-full bg-[var(--pill-negative-bg)] px-2 text-xs font-medium text-[var(--pill-negative-ink)]"
-                              >
-                                Confirm
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteEntryId(entry.id)}
-                                aria-label={`Delete entry ${entry.title}`}
+                                label={`Delete entry ${entry.title}`}
                                 title={
                                   entry.transactionId
                                     ? "Remove debt link (wallet transaction is kept)"
                                     : "Delete debt entry"
                                 }
-                                className="rounded-full p-1.5 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--negative)]"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            )}
-                          </div>
-                        </li>
-                      ))}
+                              />
+                            </div>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </details>
                 )}

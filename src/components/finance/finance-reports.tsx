@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Percent,
+  Scale,
+  Wallet,
+} from "lucide-react";
 import { addMonths, format, parseISO, subMonths } from "date-fns";
 import type { FinanceReportsDTO } from "@/lib/cached-queries";
 import type {
@@ -15,8 +21,11 @@ import { CashflowChart } from "@/components/charts/cashflow-chart";
 import { Button } from "@/components/ui/button";
 import { DividedKpiStrip } from "@/components/ui/divided-kpi-strip";
 import { EmptyState } from "@/components/ui/empty-state";
+import { INPUT_SM_CLASS } from "@/components/ui/form-controls";
+import { PeriodStepper } from "@/components/ui/period-stepper";
 import { StatusPill } from "@/components/ui/status-pill";
 import { UnderlineTabs, type TabOption } from "@/components/ui/underline-tabs";
+import { WALLET_TYPE_ICONS } from "./finance-icons";
 
 const PERIOD_TABS: TabOption<ReportPeriodMode>[] = [
   { key: "MONTH", label: "Monthly" },
@@ -139,61 +148,35 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-[var(--text)]">Reports</h1>
-          <p className="num mt-1 text-sm text-[var(--muted)]">
-            {data.range.label} ({data.range.startDate} to {data.range.endDate})
+          <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
+            Reports
+          </h1>
+          <p className="num mt-0.5 text-xs text-[var(--muted)]">
+            {data.range.startDate} → {data.range.endDate}
           </p>
         </div>
 
         {data.range.mode === "MONTH" && (
-          <div className="flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-1 py-0.5">
-            <button
-              type="button"
-              onClick={() => shiftMonth(-1)}
-              aria-label="Previous month"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="num px-2 text-xs font-medium text-[var(--text)]">
-              {data.range.label}
-            </span>
-            <button
-              type="button"
-              onClick={() => shiftMonth(1)}
-              aria-label="Next month"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+          <PeriodStepper
+            label={data.range.label}
+            prevLabel="Previous month"
+            nextLabel="Next month"
+            onPrev={() => shiftMonth(-1)}
+            onNext={() => shiftMonth(1)}
+          />
         )}
 
         {data.range.mode === "YEAR" && (
-          <div className="flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-1 py-0.5">
-            <button
-              type="button"
-              onClick={() => shiftYear(-1)}
-              aria-label="Previous year"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="num px-2 text-xs font-medium text-[var(--text)]">
-              {data.range.label}
-            </span>
-            <button
-              type="button"
-              onClick={() => shiftYear(1)}
-              aria-label="Next year"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+          <PeriodStepper
+            label={data.range.label}
+            prevLabel="Previous year"
+            nextLabel="Next year"
+            onPrev={() => shiftYear(-1)}
+            onNext={() => shiftYear(1)}
+          />
         )}
       </div>
 
@@ -222,7 +205,7 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
               required
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="num h-9 rounded-lg border border-[var(--control)] bg-[var(--ground)] px-2.5 text-sm text-[var(--text)] outline-none focus:border-[var(--text)]"
+              className={`num ${INPUT_SM_CLASS}`}
             />
           </div>
           <div>
@@ -238,7 +221,7 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
               required
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="num h-9 rounded-lg border border-[var(--control)] bg-[var(--ground)] px-2.5 text-sm text-[var(--text)] outline-none focus:border-[var(--text)]"
+              className={`num ${INPUT_SM_CLASS}`}
             />
           </div>
           <Button type="submit">Apply range</Button>
@@ -250,30 +233,41 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
           {
             label: "Income",
             value: formatRupiah(data.summary.totalIncome),
+            icon: ArrowDownLeft,
+            tone: data.summary.totalIncome > 0 ? "positive" : "default",
           },
           {
             label: "Expense",
             value: formatRupiah(data.summary.totalExpense),
             subline:
               data.summary.totalTransferFee > 0
-                ? `Includes ${formatRupiah(data.summary.totalTransferFee)} fees`
+                ? `Fee ${formatRupiah(data.summary.totalTransferFee)}`
                 : undefined,
+            icon: ArrowUpRight,
           },
           {
-            label: "Net cashflow",
+            label: "Net",
             value: formatSignedRupiah(data.summary.netCashflow),
             subline:
               data.summary.totalTransferVolume > 0
-                ? `${formatRupiah(data.summary.totalTransferVolume)} transferred`
+                ? `Xfer ${formatRupiah(data.summary.totalTransferVolume)}`
                 : undefined,
+            icon: Scale,
+            tone:
+              data.summary.netCashflow > 0
+                ? "positive"
+                : data.summary.netCashflow < 0
+                  ? "negative"
+                  : "default",
           },
           {
-            label: "Savings rate",
+            label: "Savings",
             value:
               data.summary.savingsRate !== null
                 ? `${data.summary.savingsRate}%`
                 : "—",
-            subline: `${data.summary.transactionCount} tx(s)`,
+            subline: `${data.summary.transactionCount} tx`,
+            icon: Percent,
           },
         ]}
       />
@@ -307,65 +301,120 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
         />
       </div>
 
-      <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-        <h2 className="text-base font-semibold text-[var(--text)]">
-          Wallet flows &amp; current balances
+      <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+        <h2 className="text-sm font-semibold text-[var(--text)] sm:text-base">
+          Wallet flows
         </h2>
 
         {data.walletFlows.length === 0 ? (
-          <EmptyState message="No wallets created yet." />
+          <EmptyState icon={Wallet} message="No wallets yet." />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[540px] border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border)] text-left text-xs font-medium text-[var(--faint)]">
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    Wallet
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">
-                    Inflow
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">
-                    Outflow
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">
-                    Balance
-                  </th>
-                  <th scope="col" className="py-2 pl-3 text-right font-medium">
-                    Available
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--rule)]">
-                {data.walletFlows.map((w) => (
-                  <tr key={w.walletId}>
-                    <td className="py-2.5 pr-3">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-[var(--text)]">
-                          {w.walletName}
-                        </span>
+          <>
+            {/* Mobile stacked two-line list (no horizontal scroll on 390px) */}
+            <ul className="divide-y divide-[var(--rule)] sm:hidden">
+              {data.walletFlows.map((w) => {
+                const TypeIcon = WALLET_TYPE_ICONS[w.walletType];
+                return (
+                  <li key={w.walletId} className="space-y-1 py-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5 font-medium text-[var(--text)]">
+                        <TypeIcon
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0 text-[var(--faint)]"
+                        />
+                        <span className="truncate">{w.walletName}</span>
                         {w.isLocked && (
                           <StatusPill tone="warning">Locked</StatusPill>
                         )}
-                      </div>
-                    </td>
-                    <td className="num py-2.5 px-3 text-right text-[var(--positive)]">
-                      {formatRupiah(w.inflow)}
-                    </td>
-                    <td className="num py-2.5 px-3 text-right text-[var(--negative)]">
-                      {formatRupiah(w.outflow)}
-                    </td>
-                    <td className="num py-2.5 px-3 text-right font-medium text-[var(--text)]">
-                      {formatRupiah(w.currentBalance)}
-                    </td>
-                    <td className="num py-2.5 pl-3 text-right text-[var(--muted)]">
-                      {formatRupiah(w.availableBalance)}
-                    </td>
+                      </span>
+                      <span className="num shrink-0 font-semibold text-[var(--text)]">
+                        {formatRupiah(w.currentBalance)}
+                      </span>
+                    </div>
+                    <div className="num flex flex-wrap items-center justify-between gap-2 text-[var(--muted)]">
+                      <span>
+                        <span className="text-[var(--positive)]">
+                          +{formatRupiah(w.inflow)}
+                        </span>{" "}
+                        ·{" "}
+                        <span className="text-[var(--negative)]">
+                          −{formatRupiah(w.outflow)}
+                        </span>
+                      </span>
+                      <span className="text-[var(--faint)]">
+                        Avail {formatRupiah(w.availableBalance)}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Desktop aligned semantic table */}
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Wallet flows and current balances"
+              className="hidden overflow-x-auto sm:block"
+            >
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--border)] text-left text-xs font-medium text-[var(--faint)]">
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      Wallet
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Inflow
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Outflow
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Balance
+                    </th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      Available
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[var(--rule)]">
+                  {data.walletFlows.map((w) => {
+                    const TypeIcon = WALLET_TYPE_ICONS[w.walletType];
+                    return (
+                      <tr key={w.walletId}>
+                        <td className="py-2.5 pr-3">
+                          <div className="flex items-center gap-2">
+                            <TypeIcon
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5 shrink-0 text-[var(--faint)]"
+                            />
+                            <span className="font-medium text-[var(--text)]">
+                              {w.walletName}
+                            </span>
+                            {w.isLocked && (
+                              <StatusPill tone="warning">Locked</StatusPill>
+                            )}
+                          </div>
+                        </td>
+                        <td className="num px-3 py-2.5 text-right text-[var(--positive)]">
+                          {formatRupiah(w.inflow)}
+                        </td>
+                        <td className="num px-3 py-2.5 text-right text-[var(--negative)]">
+                          {formatRupiah(w.outflow)}
+                        </td>
+                        <td className="num px-3 py-2.5 text-right font-medium text-[var(--text)]">
+                          {formatRupiah(w.currentBalance)}
+                        </td>
+                        <td className="num py-2.5 pl-3 text-right text-[var(--muted)]">
+                          {formatRupiah(w.availableBalance)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>

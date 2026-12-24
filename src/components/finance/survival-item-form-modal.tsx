@@ -11,7 +11,13 @@ import {
   createSurvivalItemAction,
   updateSurvivalItemAction,
 } from "@/actions/lifetime-actions";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
+import {
+  INPUT_CLASS,
+  OPTION_CLASS,
+  RupiahInput,
+} from "@/components/ui/form-controls";
 import { Modal } from "@/components/ui/modal";
 
 export function SurvivalItemFormModal({
@@ -69,25 +75,13 @@ export function SurvivalItemFormModal({
     });
   };
 
-  const inputClass =
-    "h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--faint)] outline-none focus:border-[var(--text)]";
-  const optionClass = "bg-[var(--surface)] text-[var(--text)]";
-
   return (
     <Modal
       title={initialItem ? "Edit monthly need" : "Add monthly need"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <p
-            role="alert"
-            aria-live="polite"
-            className="rounded-lg bg-[var(--pill-negative-bg)] px-3 py-2 text-xs text-[var(--pill-negative-ink)]"
-          >
-            {error}
-          </p>
-        )}
+        {error && <AlertBanner compact>{error}</AlertBanner>}
 
         <div>
           <label
@@ -108,7 +102,7 @@ export function SurvivalItemFormModal({
               if (error) setError(null);
             }}
             placeholder="e.g. Listrik, Kos, Makan pokok"
-            className={inputClass}
+            className={INPUT_CLASS}
           />
         </div>
 
@@ -119,29 +113,18 @@ export function SurvivalItemFormModal({
           >
             Monthly estimate (Rp)
           </label>
-          <div className="relative">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--muted)]"
-            >
-              Rp
-            </span>
-            <input
-              id={`${formId}-amount`}
-              name="monthlyAmount"
-              type="text"
-              inputMode="numeric"
-              required
-              value={amountRaw}
-              onChange={(e) => {
-                setAmountRaw(formatRupiahInput(e.target.value));
-                if (error) setError(null);
-              }}
-              placeholder="150.000"
-              aria-describedby={`${formId}-amount-preview`}
-              className={`num ${inputClass} pl-9`}
-            />
-          </div>
+          <RupiahInput
+            id={`${formId}-amount`}
+            name="monthlyAmount"
+            required
+            value={amountRaw}
+            onValueChange={(next) => {
+              setAmountRaw(next);
+              if (error) setError(null);
+            }}
+            placeholder="150.000"
+            aria-describedby={`${formId}-amount-preview`}
+          />
           <span
             id={`${formId}-amount-preview`}
             className="num mt-1 block text-xs text-[var(--muted)]"
@@ -164,13 +147,13 @@ export function SurvivalItemFormModal({
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
             aria-describedby={`${formId}-category-hint`}
-            className={inputClass}
+            className={INPUT_CLASS}
           >
-            <option value="" className={optionClass}>
+            <option value="" className={OPTION_CLASS}>
               None (mark paid manually)
             </option>
             {expenseCategories.map((c) => (
-              <option key={c.id} value={c.id} className={optionClass}>
+              <option key={c.id} value={c.id} className={OPTION_CLASS}>
                 {c.name}
                 {c.isEssential ? " (Essential)" : ""}
               </option>
@@ -200,7 +183,7 @@ export function SurvivalItemFormModal({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="e.g. Token PLN 1300VA"
-            className={inputClass}
+            className={INPUT_CLASS}
           />
         </div>
 

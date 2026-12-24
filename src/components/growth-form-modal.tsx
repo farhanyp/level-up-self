@@ -8,7 +8,9 @@ import {
 } from "@/actions/growth-actions";
 import type { GrowthDirection } from "@/lib/analytics";
 import { sanitizeDecimalInput } from "@/lib/formatters";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
+import { INPUT_CLASS } from "@/components/ui/form-controls";
 import { Modal } from "@/components/ui/modal";
 
 export interface RoutineLinkOption {
@@ -80,20 +82,13 @@ export function GrowthFormModal({
     });
   };
 
-  const inputClass =
-    "h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text)]";
-
   return (
     <Modal
       title={initialMetric ? "Edit growth metric" : "New growth metric"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <p className="rounded-lg bg-[var(--pill-negative-bg)] px-3 py-2 text-xs text-[var(--pill-negative-ink)]">
-            {error}
-          </p>
-        )}
+        {error && <AlertBanner compact>{error}</AlertBanner>}
 
         <div className="grid grid-cols-3 gap-2.5">
           <div className="col-span-2">
@@ -105,7 +100,7 @@ export function GrowthFormModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Reading duration"
-              className={inputClass}
+              className={INPUT_CLASS}
             />
           </div>
           <div>
@@ -118,7 +113,7 @@ export function GrowthFormModal({
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
               placeholder="min / kg"
-              className={inputClass}
+              className={INPUT_CLASS}
             />
           </div>
         </div>
@@ -130,7 +125,7 @@ export function GrowthFormModal({
           <select
             value={direction}
             onChange={(e) => setDirection(e.target.value as GrowthDirection)}
-            className={inputClass}
+            className={INPUT_CLASS}
           >
             <option value="UP">Higher is better (e.g. minutes, pages)</option>
             <option value="DOWN">Lower is better (e.g. body weight)</option>
@@ -148,7 +143,7 @@ export function GrowthFormModal({
               value={startValue}
               onChange={(e) => setStartValue(sanitizeDecimalInput(e.target.value))}
               placeholder="e.g. 78"
-              className={`num ${inputClass}`}
+              className={`num ${INPUT_CLASS}`}
             />
           </div>
           <div>
@@ -161,7 +156,7 @@ export function GrowthFormModal({
               value={targetValue}
               onChange={(e) => setTargetValue(sanitizeDecimalInput(e.target.value))}
               placeholder="e.g. 30"
-              className={`num ${inputClass}`}
+              className={`num ${INPUT_CLASS}`}
             />
           </div>
         </div>
@@ -177,7 +172,7 @@ export function GrowthFormModal({
               setLinkedQuestId(next);
               if (!next) setAutoLogFocus(false);
             }}
-            className={inputClass}
+            className={INPUT_CLASS}
           >
             <option value="">None</option>
             {routineOptions.map((q) => (
@@ -215,7 +210,7 @@ export function GrowthFormModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="e.g. Step up from 15 → 20 → 30 min"
-            className={inputClass}
+            className={INPUT_CLASS}
           />
         </div>
 

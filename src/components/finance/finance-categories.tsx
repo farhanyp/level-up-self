@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Archive, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ArrowDownLeft, ArrowUpRight, Plus, Tag } from "lucide-react";
 import type {
   FinanceCategoriesPageDTO,
   FinanceCategoryDTO,
@@ -12,10 +12,18 @@ import {
   deleteFinanceCategoryAction,
   restoreFinanceCategoryAction,
 } from "@/actions/finance-actions";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  ConfirmDeleteButton,
+  RowArchiveButton,
+  RowEditButton,
+  RowRestoreButton,
+} from "@/components/ui/row-actions";
 import { StatusPill } from "@/components/ui/status-pill";
 import { UnderlineTabs, type TabOption } from "@/components/ui/underline-tabs";
+import { useAsyncAction } from "@/components/ui/use-async-action";
 import { CategoryFormModal } from "./category-form-modal";
 
 type CategoryTab = "EXPENSE" | "INCOME" | "ARCHIVED";
@@ -35,8 +43,8 @@ export function FinanceCategories({
   const [modalCategory, setModalCategory] = useState<
     FinanceCategoryDTO | null | undefined
   >(undefined);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
+    useAsyncAction("Action failed.");
 
   const filtered = data.categories.filter((c) => {
     if (tab === "ARCHIVED") return c.isArchived;
@@ -47,45 +55,25 @@ export function FinanceCategories({
   const defaultType: FinanceCategoryTypeValue =
     tab === "INCOME" ? "INCOME" : "EXPENSE";
 
-  const handleArchive = (id: string) => {
-    startTransition(async () => {
-      await archiveFinanceCategoryAction(id);
-      setConfirmDeleteId(null);
-    });
-  };
-
-  const handleRestore = (id: string) => {
-    startTransition(async () => {
-      await restoreFinanceCategoryAction(id);
-      setConfirmDeleteId(null);
-    });
-  };
-
-  const handleDelete = (id: string) => {
-    startTransition(async () => {
-      await deleteFinanceCategoryAction(id);
-      setConfirmDeleteId(null);
-    });
-  };
-
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-[var(--text)]">
+          <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
             Categories
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Organize expense and income categories. Deleting a category keeps
-            past transactions intact.
+          <p className="num mt-0.5 text-xs text-[var(--muted)]">
+            {data.categories.filter((c) => !c.isArchived).length} active
           </p>
         </div>
 
         <Button type="button" onClick={() => setModalCategory(null)}>
-          <Plus className="h-4 w-4" />
-          New category
+          <Plus aria-hidden="true" className="h-4 w-4" />
+          <span>New</span>
         </Button>
       </div>
+
+      {error && <AlertBanner>{error}</AlertBanner>}
 
       <UnderlineTabs
         tabs={TABS}
@@ -96,31 +84,47 @@ export function FinanceCategories({
 
       {filtered.length === 0 ? (
         <EmptyState
+          icon={Tag}
           message={
             tab === "ARCHIVED"
               ? "No archived categories."
-              : `No ${tab.toLowerCase()} categories yet.`
+              : `No ${tab.toLowerCase()} categories.`
           }
         />
       ) : (
         <ul className="divide-y divide-[var(--rule)] border-b border-[var(--rule)]">
-          {filtered.map((c) => (
-            <li
-              key={c.id}
-              className="flex min-h-14 items-center justify-between gap-3 py-3"
-            >
-              <div className="min-w-0">
-                <div
-                  className={`text-sm font-medium ${
-                    c.isArchived ? "text-[var(--faint)]" : "text-[var(--text)]"
-                  }`}
-                >
-                  {c.name}
+          {filtered.map((c) => {
+            const DirIcon =
+              c.type === "INCOME" ? ArrowDownLeft : ArrowUpRight;
+            return (
+              <li
+                key={c.id}
+                className="flex min-h-12 items-center justify-between gap-2.5 py-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <DirIcon
+                    aria-hidden="true"
+                    className={`h-4 w-4 shrink-0 ${
+                      c.type === "INCOME"
+                        ? "text-[var(--positive)]"
+                        : "text-[var(--negative)]"
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <div
+                      className={`truncate text-sm font-medium ${
+                        c.isArchived
+                          ? "text-[var(--faint)]"
+                          : "text-[var(--text)]"
+                      }`}
+                    >
+                      {c.name}
+                    </div>
+                    <p className="num text-xs text-[var(--faint)]">
+                      {c.transactionCount} tx
+                    </p>
+                  </div>
                 </div>
-                <p className="num mt-0.5 text-xs text-[var(--muted)]">
-                  {c.transactionCount} transaction(s)
-                </p>
-              </div>
 
               <div className="flex shrink-0 items-center gap-2">
                 {c.isEssential && (
@@ -131,62 +135,44 @@ export function FinanceCategories({
                 </StatusPill>
 
                 {c.isArchived ? (
-                  <button
-                    type="button"
+                  <RowRestoreButton
+                    label={`Restore ${c.name}`}
                     disabled={isPending}
-                    onClick={() => handleRestore(c.id)}
-                    aria-label={`Restore ${c.name}`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--control)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Restore</span>
-                  </button>
+                    onClick={() =>
+                      runAction(() => restoreFinanceCategoryAction(c.id))
+                    }
+                  />
                 ) : (
                   <>
-                    <button
-                      type="button"
+                    <RowEditButton
+                      label={`Edit ${c.name}`}
                       onClick={() => setModalCategory(c)}
-                      aria-label={`Edit ${c.name}`}
-                      className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => handleArchive(c.id)}
-                      aria-label={`Archive ${c.name}`}
+                    />
+                    <RowArchiveButton
+                      label={`Archive ${c.name}`}
                       title="Archive category"
-                      className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                    >
-                      <Archive className="h-3.5 w-3.5" />
-                    </button>
+                      disabled={isPending}
+                      onClick={() =>
+                        runAction(() => archiveFinanceCategoryAction(c.id))
+                      }
+                    />
                   </>
                 )}
 
-                {confirmDeleteId === c.id ? (
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => handleDelete(c.id)}
-                    className="h-7 rounded-full bg-[var(--pill-negative-bg)] px-2.5 text-xs font-medium text-[var(--pill-negative-ink)]"
-                  >
-                    Confirm
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteId(c.id)}
-                    aria-label={`Delete ${c.name}`}
-                    title="Delete category (transactions are kept)"
-                    className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--negative)]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                <ConfirmDeleteButton
+                  confirming={confirmDeleteId === c.id}
+                  disabled={isPending}
+                  onRequestConfirm={() => setConfirmDeleteId(c.id)}
+                  onConfirm={() =>
+                    runAction(() => deleteFinanceCategoryAction(c.id))
+                  }
+                  label={`Delete ${c.name}`}
+                  title="Delete category (transactions are kept)"
+                />
               </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 

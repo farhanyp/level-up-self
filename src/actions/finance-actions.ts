@@ -1,8 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { updateTag } from "next/cache";
-import { auth } from "@/lib/auth";
+import { requireUser } from "@/lib/action-auth";
 import {
   createDebtEntrySchema,
   createDebtPartySchema,
@@ -46,12 +45,6 @@ import {
   updateTransaction,
   updateWallet,
 } from "@/services/finance.service";
-
-async function requireUser() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user?.id) throw new Error("Unauthorized");
-  return session.user;
-}
 
 function revalidateFinance(userId: string) {
   updateTag(`finance-${userId}`);

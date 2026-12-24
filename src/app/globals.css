@@ -37,11 +37,32 @@
   --heat-4: #c6f24e;
 }
 
+html {
+  scroll-padding-top: 3.5rem;
+}
+
 body {
   background-color: var(--ground);
   color: var(--text);
   font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
   padding-bottom: env(safe-area-inset-bottom);
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+@media (pointer: coarse) {
+  :where(button, select, input:not([type="checkbox"], [type="radio"]), nav a) {
+    min-block-size: 36px;
+  }
 }
 
 .num {

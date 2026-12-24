@@ -7,7 +7,9 @@ import {
   createFinanceCategoryAction,
   updateFinanceCategoryAction,
 } from "@/actions/finance-actions";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
+import { INPUT_CLASS } from "@/components/ui/form-controls";
 import { Modal } from "@/components/ui/modal";
 
 export function CategoryFormModal({
@@ -60,24 +62,13 @@ export function CategoryFormModal({
     });
   };
 
-  const inputClass =
-    "h-10 w-full rounded-lg border border-[var(--control)] bg-[var(--ground)] px-3 text-sm text-[var(--text)] outline-none focus:border-[var(--text)]";
-
   return (
     <Modal
       title={initialCategory ? "Edit category" : "New category"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <p
-            role="alert"
-            aria-live="polite"
-            className="rounded-lg bg-[var(--pill-negative-bg)] px-3 py-2 text-xs text-[var(--pill-negative-ink)]"
-          >
-            {error}
-          </p>
-        )}
+        {error && <AlertBanner compact>{error}</AlertBanner>}
 
         <div>
           <label
@@ -91,7 +82,7 @@ export function CategoryFormModal({
             name="type"
             value={type}
             onChange={(e) => setType(e.target.value as FinanceCategoryTypeValue)}
-            className={inputClass}
+            className={INPUT_CLASS}
           >
             <option value="EXPENSE">Expense</option>
             <option value="INCOME">Income</option>
@@ -115,7 +106,7 @@ export function CategoryFormModal({
             placeholder={
               type === "EXPENSE" ? "e.g. Listrik & Tagihan" : "e.g. Gaji"
             }
-            className={inputClass}
+            className={INPUT_CLASS}
           />
         </div>
 

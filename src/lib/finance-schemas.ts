@@ -245,6 +245,14 @@ export type FinanceCategoryTypeValue = (typeof FINANCE_CATEGORY_TYPES)[number];
 export type TransactionTypeValue = (typeof TRANSACTION_TYPES)[number];
 export type DebtEntryKindValue = (typeof DEBT_ENTRY_KINDS)[number];
 
+export const WALLET_TYPE_LABELS: Record<WalletTypeValue, string> = {
+  CASH: "Cash",
+  BANK: "Bank",
+  E_WALLET: "E-Wallet",
+  BUDGET_ENVELOPE: "Envelope",
+  SAVINGS: "Savings",
+};
+
 export type CreateWalletInput = z.input<typeof createWalletSchema>;
 export type UpdateWalletInput = z.input<typeof updateWalletSchema>;
 export type CreateFinanceCategoryInput = z.input<typeof createFinanceCategorySchema>;
