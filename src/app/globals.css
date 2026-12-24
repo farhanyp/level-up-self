@@ -190,7 +190,46 @@ select:-webkit-autofill {
   }
 }
 
-/* Native <progress> bar (Life-Time Month 1 coverage) */
+/* Native modal <dialog> scroll containment & backdrop (no backdrop-blur per true-black-flat) */
+dialog.ql-modal:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.ql-modal::backdrop {
+  background-color: rgba(0, 0, 0, 0.78);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Smooth native <details> disclosure (progressive enhancement) */
+.ql-details > summary {
+  list-style: none;
+}
+
+.ql-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ql-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.ql-details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ql-details::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+/* Native <progress> bar */
 .ql-progress {
   appearance: none;
   border: 0 solid;

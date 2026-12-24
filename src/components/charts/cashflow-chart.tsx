@@ -58,28 +58,28 @@ export function CashflowChart({
               </span>
               <span className="mx-1.5 text-[var(--faint)]">·</span>
               <span className="text-[var(--positive)]">
-                In {formatRupiah(activePoint.income)}
+                Masuk {formatRupiah(activePoint.income)}
               </span>
               <span className="mx-1.5 text-[var(--faint)]">·</span>
               <span className="text-[var(--negative)]">
-                Out {formatRupiah(activePoint.expense)}
+                Keluar {formatRupiah(activePoint.expense)}
               </span>
               <span className="mx-1.5 text-[var(--faint)]">·</span>
-              <span>Net {formatSignedRupiah(activePoint.net)}</span>
+              <span>Selisih {formatSignedRupiah(activePoint.net)}</span>
             </>
           ) : (
-            "No activity in selected range"
+            "Belum ada transaksi di periode ini"
           )}
         </div>
 
         <div className="flex items-center gap-4 text-xs text-[var(--faint)]">
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-2 w-2 rounded-xs bg-[var(--accent)]" />
-            Income
+            Pemasukan
           </span>
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-2 w-2 rounded-xs bg-[var(--negative)]" />
-            Expense
+            Pengeluaran
           </span>
         </div>
       </div>
@@ -129,7 +129,7 @@ export function CashflowChart({
                 key={p.key}
                 tabIndex={0}
                 role="button"
-                aria-label={`${p.key}: Income ${formatRupiah(p.income)}, Expense ${formatRupiah(p.expense)}`}
+                aria-label={`${p.key}: Pemasukan ${formatRupiah(p.income)}, Pengeluaran ${formatRupiah(p.expense)}`}
                 className="cursor-pointer outline-none"
                 onMouseEnter={() => setSelectedIdx(i)}
                 onFocus={() => setSelectedIdx(i)}

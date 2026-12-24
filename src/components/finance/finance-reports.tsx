@@ -17,6 +17,7 @@ import type {
   ReportPeriodMode,
 } from "@/lib/finance-analytics";
 import { formatRupiah, formatSignedRupiah } from "@/lib/formatters";
+import { formatMonthYearId } from "@/lib/ui-labels";
 import { CashflowChart } from "@/components/charts/cashflow-chart";
 import { Button } from "@/components/ui/button";
 import { DividedKpiStrip } from "@/components/ui/divided-kpi-strip";
@@ -28,11 +29,11 @@ import { UnderlineTabs, type TabOption } from "@/components/ui/underline-tabs";
 import { WALLET_TYPE_ICONS } from "./finance-icons";
 
 const PERIOD_TABS: TabOption<ReportPeriodMode>[] = [
-  { key: "MONTH", label: "Monthly" },
-  { key: "7D", label: "7 days" },
-  { key: "30D", label: "30 days" },
-  { key: "YEAR", label: "Yearly" },
-  { key: "CUSTOM", label: "Custom range" },
+  { key: "MONTH", label: "Bulanan" },
+  { key: "7D", label: "7 hari" },
+  { key: "30D", label: "30 hari" },
+  { key: "YEAR", label: "Tahunan" },
+  { key: "CUSTOM", label: "Rentang" },
 ];
 
 function BreakdownList({
@@ -55,7 +56,7 @@ function BreakdownList({
       <h2 className="text-base font-semibold text-[var(--text)]">{title}</h2>
 
       {items.length === 0 ? (
-        <EmptyState message="No records in this period." />
+        <EmptyState message="Belum ada catatan di periode ini." />
       ) : (
         <ul className="divide-y divide-[var(--rule)]">
           {items.map((item) => {
@@ -152,7 +153,7 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
-            Reports
+            Laporan
           </h1>
           <p className="num mt-0.5 text-xs text-[var(--muted)]">
             {data.range.startDate} → {data.range.endDate}
@@ -161,9 +162,9 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
 
         {data.range.mode === "MONTH" && (
           <PeriodStepper
-            label={data.range.label}
-            prevLabel="Previous month"
-            nextLabel="Next month"
+            label={formatMonthYearId(data.range.startDate.slice(0, 7))}
+            prevLabel="Bulan sebelumnya"
+            nextLabel="Bulan berikutnya"
             onPrev={() => shiftMonth(-1)}
             onNext={() => shiftMonth(1)}
           />
@@ -172,8 +173,8 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
         {data.range.mode === "YEAR" && (
           <PeriodStepper
             label={data.range.label}
-            prevLabel="Previous year"
-            nextLabel="Next year"
+            prevLabel="Tahun sebelumnya"
+            nextLabel="Tahun berikutnya"
             onPrev={() => shiftYear(-1)}
             onNext={() => shiftYear(1)}
           />
@@ -184,7 +185,7 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
         tabs={PERIOD_TABS}
         active={data.range.mode}
         onChange={handleTabChange}
-        ariaLabel="Report period selector"
+        ariaLabel="Pilih periode laporan"
       />
 
       {data.range.mode === "CUSTOM" && (
@@ -197,7 +198,7 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
               htmlFor={`${rangeId}-from`}
               className="mb-1 block text-xs font-medium text-[var(--muted)]"
             >
-              From
+              Dari
             </label>
             <input
               id={`${rangeId}-from`}
@@ -213,7 +214,7 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
               htmlFor={`${rangeId}-to`}
               className="mb-1 block text-xs font-medium text-[var(--muted)]"
             >
-              To
+              Sampai
             </label>
             <input
               id={`${rangeId}-to`}
@@ -224,33 +225,33 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
               className={`num ${INPUT_SM_CLASS}`}
             />
           </div>
-          <Button type="submit">Apply range</Button>
+          <Button type="submit">Terapkan</Button>
         </form>
       )}
 
       <DividedKpiStrip
         items={[
           {
-            label: "Income",
+            label: "Pemasukan",
             value: formatRupiah(data.summary.totalIncome),
             icon: ArrowDownLeft,
             tone: data.summary.totalIncome > 0 ? "positive" : "default",
           },
           {
-            label: "Expense",
+            label: "Pengeluaran",
             value: formatRupiah(data.summary.totalExpense),
             subline:
               data.summary.totalTransferFee > 0
-                ? `Fee ${formatRupiah(data.summary.totalTransferFee)}`
+                ? `Biaya ${formatRupiah(data.summary.totalTransferFee)}`
                 : undefined,
             icon: ArrowUpRight,
           },
           {
-            label: "Net",
+            label: "Selisih",
             value: formatSignedRupiah(data.summary.netCashflow),
             subline:
               data.summary.totalTransferVolume > 0
-                ? `Xfer ${formatRupiah(data.summary.totalTransferVolume)}`
+                ? `Transfer ${formatRupiah(data.summary.totalTransferVolume)}`
                 : undefined,
             icon: Scale,
             tone:
@@ -261,12 +262,12 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
                   : "default",
           },
           {
-            label: "Savings",
+            label: "Rasio hemat",
             value:
               data.summary.savingsRate !== null
                 ? `${data.summary.savingsRate}%`
                 : "—",
-            subline: `${data.summary.transactionCount} tx`,
+            subline: `${data.summary.transactionCount} transaksi`,
             icon: Percent,
           },
         ]}
@@ -274,17 +275,25 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
 
       <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <h2 className="text-base font-semibold text-[var(--text)]">
-          Cashflow over time
+          Arus kas
         </h2>
         <CashflowChart
           points={data.series}
-          title={`Cashflow chart for ${data.range.label}`}
+          title={
+            data.range.mode === "MONTH"
+              ? `Grafik arus kas ${formatMonthYearId(data.range.startDate.slice(0, 7))}`
+              : data.range.mode === "7D"
+                ? "Grafik arus kas 7 hari terakhir"
+                : data.range.mode === "30D"
+                  ? "Grafik arus kas 30 hari terakhir"
+                  : `Grafik arus kas ${data.range.label}`
+          }
         />
       </section>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <BreakdownList
-          title="Expense by category"
+          title="Pengeluaran per kategori"
           categoryType="EXPENSE"
           items={data.expenseBreakdown}
           barColor="var(--negative)"
@@ -292,7 +301,7 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
           endDate={data.range.endDate}
         />
         <BreakdownList
-          title="Income by category"
+          title="Pemasukan per kategori"
           categoryType="INCOME"
           items={data.incomeBreakdown}
           barColor="var(--accent)"
@@ -303,11 +312,11 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
 
       <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-[var(--text)] sm:text-base">
-          Wallet flows
+          Arus per dompet
         </h2>
 
         {data.walletFlows.length === 0 ? (
-          <EmptyState icon={Wallet} message="No wallets yet." />
+          <EmptyState icon={Wallet} message="Belum ada dompet." />
         ) : (
           <>
             {/* Mobile stacked two-line list (no horizontal scroll on 390px) */}
@@ -324,7 +333,7 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
                         />
                         <span className="truncate">{w.walletName}</span>
                         {w.isLocked && (
-                          <StatusPill tone="warning">Locked</StatusPill>
+                          <StatusPill tone="warning">Terkunci</StatusPill>
                         )}
                       </span>
                       <span className="num shrink-0 font-semibold text-[var(--text)]">
@@ -342,7 +351,7 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
                         </span>
                       </span>
                       <span className="text-[var(--faint)]">
-                        Avail {formatRupiah(w.availableBalance)}
+                        Tersedia {formatRupiah(w.availableBalance)}
                       </span>
                     </div>
                   </li>
@@ -354,26 +363,26 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
             <div
               tabIndex={0}
               role="region"
-              aria-label="Wallet flows and current balances"
+              aria-label="Arus dan saldo dompet"
               className="hidden overflow-x-auto sm:block"
             >
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-left text-xs font-medium text-[var(--faint)]">
                     <th scope="col" className="py-2 pr-3 font-medium">
-                      Wallet
+                      Dompet
                     </th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">
-                      Inflow
+                      Masuk
                     </th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">
-                      Outflow
+                      Keluar
                     </th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">
-                      Balance
+                      Saldo
                     </th>
                     <th scope="col" className="py-2 pl-3 text-right font-medium">
-                      Available
+                      Tersedia
                     </th>
                   </tr>
                 </thead>
@@ -392,7 +401,7 @@ export function FinanceReports({ data }: { data: FinanceReportsDTO }) {
                               {w.walletName}
                             </span>
                             {w.isLocked && (
-                              <StatusPill tone="warning">Locked</StatusPill>
+                              <StatusPill tone="warning">Terkunci</StatusPill>
                             )}
                           </div>
                         </td>

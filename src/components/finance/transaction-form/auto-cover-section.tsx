@@ -63,15 +63,15 @@ export function AutoCoverSection({
         />
         <span>
           <span className="font-medium">
-            Cover shortfall from another wallet
+            Tutup kekurangan dari dompet lain
           </span>
           <span
             id={`${formId}-cover-desc`}
             className="num mt-0.5 block text-xs text-[var(--muted)]"
           >
-            Shortfall: {formatRupiah(shortfall)}
+            Kurang: {formatRupiah(shortfall)}
             {effectiveCurrentBalance < sourceWallet.minBalance
-              ? ` (includes ${formatRupiah(sourceWallet.minBalance)} min hold)`
+              ? ` (termasuk batas minimum ${formatRupiah(sourceWallet.minBalance)})`
               : ""}
           </span>
         </span>
@@ -80,7 +80,7 @@ export function AutoCoverSection({
       {coverEnabled &&
         (unlockedCoverCount === 0 ? (
           <p className="text-xs text-[var(--warning)]">
-            No other unlocked wallet is available to cover this expense.
+            Tidak ada dompet lain yang tidak dikunci untuk menutup biaya ini.
           </p>
         ) : (
           <div className="space-y-2.5 border-t border-[var(--border)] pt-3">
@@ -90,7 +90,7 @@ export function AutoCoverSection({
                   htmlFor={`${formId}-cover-wallet`}
                   className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
                 >
-                  Cover from wallet
+                  Ambil dari dompet
                 </label>
                 <select
                   id={`${formId}-cover-wallet`}
@@ -114,8 +114,8 @@ export function AutoCoverSection({
                             : OPTION_CLASS
                         }
                       >
-                        {w.name} — Avail {formatRupiah(Math.max(0, avail))}
-                        {w.isLocked ? " (Locked)" : ""}
+                        {w.name} — Tersedia {formatRupiah(Math.max(0, avail))}
+                        {w.isLocked ? " (Terkunci)" : ""}
                       </option>
                     );
                   })}
@@ -129,7 +129,7 @@ export function AutoCoverSection({
                         : "text-[var(--negative)]"
                     }`}
                   >
-                    Available: {formatRupiah(Math.max(0, coverBaseAvailable))}
+                    Tersedia: {formatRupiah(Math.max(0, coverBaseAvailable))}
                   </span>
                 )}
               </div>
@@ -139,7 +139,7 @@ export function AutoCoverSection({
                   htmlFor={`${formId}-cover-fee`}
                   className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
                 >
-                  Transfer fee
+                  Biaya transfer
                 </label>
                 <RupiahInput
                   id={`${formId}-cover-fee`}
@@ -153,20 +153,19 @@ export function AutoCoverSection({
 
             {coverWallet && (
               <p className="num text-xs text-[var(--muted)]">
-                Will transfer{" "}
+                Otomatis pindah{" "}
                 <span className="font-medium text-[var(--text)]">
                   {formatRupiah(shortfall)}
                 </span>
                 {coverFeeAmount > 0
-                  ? ` (+ ${formatRupiah(coverFeeAmount)} fee)`
+                  ? ` (+ biaya ${formatRupiah(coverFeeAmount)})`
                   : ""}{" "}
-                from{" "}
-                <span className="text-[var(--text)]">{coverWallet.name}</span>{" "}
-                to{" "}
+                dari{" "}
+                <span className="text-[var(--text)]">{coverWallet.name}</span> ke{" "}
                 <span className="text-[var(--text)]">{sourceWallet.name}</span>,
-                then record{" "}
+                lalu catat{" "}
                 <span className="text-[var(--text)]">
-                  {title.trim() || "this expense"}
+                  {title.trim() || "pengeluaran ini"}
                 </span>
                 .
               </p>

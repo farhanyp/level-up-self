@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Clock, Flame, Target, TrendingUp } from "lucide-react";
 import type { SummaryAnalyticsDTO } from "@/lib/cached-queries";
-import { formatFocusMinutes } from "@/lib/formatters";
+import { formatFocusMinutesId } from "@/lib/ui-labels";
 import { RoutineCompletionChart } from "@/components/charts/routine-completion-chart";
 import { GrowthMetricCard } from "@/components/dashboard/growth-metric-card";
 import {
@@ -24,14 +24,14 @@ type PeriodKey = "WEEKLY" | "MONTHLY" | "YEARLY";
 type CategoryFilter = "ALL" | "DISCIPLINE";
 
 const SECTION_TABS: TabOption<SectionTab>[] = [
-  { key: "ROUTINE", label: "Routine" },
-  { key: "GROWTH", label: "Growth" },
+  { key: "ROUTINE", label: "Rutinitas" },
+  { key: "GROWTH", label: "Progres" },
 ];
 
 const PERIOD_TABS: TabOption<PeriodKey>[] = [
-  { key: "WEEKLY", label: "7 days" },
-  { key: "MONTHLY", label: "30 days" },
-  { key: "YEARLY", label: "365 days" },
+  { key: "WEEKLY", label: "7 hari" },
+  { key: "MONTHLY", label: "30 hari" },
+  { key: "YEARLY", label: "365 hari" },
 ];
 
 export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
@@ -71,7 +71,7 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
     <div className="space-y-4 sm:space-y-5">
       <div className="flex items-baseline justify-between gap-2">
         <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
-          Dashboard
+          Statistik
         </h1>
         <span className="num text-xs text-[var(--faint)]">{data.activeDate}</span>
       </div>
@@ -79,18 +79,18 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
       <DividedKpiStrip
         items={[
           {
-            label: "Streak",
-            value: `${data.currentStreak}d`,
+            label: "Beruntun",
+            value: `${data.currentStreak} hr`,
             icon: Flame,
             tone: data.currentStreak > 0 ? "positive" : "default",
           },
           {
-            label: "Discipline (30d)",
+            label: "Disiplin (30 hr)",
             value: formatRate(disciplineRate30),
             icon: Target,
           },
           {
-            label: "Growth up",
+            label: "Progres naik",
             value:
               data.growthMetrics.length > 0
                 ? `${improvingCount}/${data.growthMetrics.length}`
@@ -98,8 +98,8 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
             icon: TrendingUp,
           },
           {
-            label: "Focus (365d)",
-            value: formatFocusMinutes(data.totalFocusYear),
+            label: "Fokus (365 hr)",
+            value: formatFocusMinutesId(data.totalFocusYear),
             icon: Clock,
           },
         ]}
@@ -109,7 +109,7 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
         tabs={SECTION_TABS}
         active={section}
         onChange={setSection}
-        ariaLabel="Dashboard analytics section"
+        ariaLabel="Bagian statistik"
       />
 
       {section === "ROUTINE" && (
@@ -119,13 +119,13 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
               tabs={PERIOD_TABS}
               active={period}
               onChange={setPeriod}
-              ariaLabel="Routine time period"
+              ariaLabel="Periode rutinitas"
             />
 
             {period !== "YEARLY" && (
               <div
                 role="group"
-                aria-label="Routine category filter"
+                aria-label="Filter kategori rutinitas"
                 className="flex items-center gap-1 rounded-full bg-[var(--surface)] p-0.5"
               >
                 <button
@@ -138,7 +138,7 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
                       : "text-[var(--faint)] hover:text-[var(--muted)]"
                   }`}
                 >
-                  All routines
+                  Semua
                 </button>
                 <button
                   type="button"
@@ -150,7 +150,7 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
                       : "text-[var(--faint)] hover:text-[var(--muted)]"
                   }`}
                 >
-                  Discipline only
+                  Disiplin saja
                 </button>
               </div>
             )}
@@ -159,7 +159,7 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
           {period === "WEEKLY" && (
             <section className="space-y-5 rounded-2xl bg-[var(--surface)] p-5">
               <PeriodRateHeader
-                title={`Last 7 days${useDiscipline ? " · Discipline" : ""}`}
+                title={`7 hari terakhir${useDiscipline ? " · Disiplin" : ""}`}
                 summary={weekSummary}
                 trailing={
                   <PeriodDelta
@@ -173,16 +173,16 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
                 points={series7d}
                 avgDailyRate={weekSummary.avgDailyRate}
                 activeDate={data.activeDate}
-                title="7-day routine completion chart"
+                title="Grafik rutinitas 7 hari"
               />
 
               <QuestConsistencyList
                 items={breakdown7d}
-                label="Per-routine consistency (7d)"
+                label="Konsistensi per tugas (7 hr)"
               />
 
               <FlexibleList
-                title="Flexible weekly quests"
+                title="Tugas fleksibel mingguan"
                 items={data.flexibleStatus.weekly}
               />
             </section>
@@ -191,11 +191,11 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
           {period === "MONTHLY" && (
             <section className="space-y-5 rounded-2xl bg-[var(--surface)] p-5">
               <PeriodRateHeader
-                title={`Last 30 days${useDiscipline ? " · Discipline" : ""}`}
+                title={`30 hari terakhir${useDiscipline ? " · Disiplin" : ""}`}
                 summary={monthSummary}
                 trailing={
                   <div className="text-xs text-[var(--faint)]">
-                    Avg daily rate
+                    Rata-rata harian
                   </div>
                 }
               />
@@ -204,12 +204,12 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
                 points={series30d}
                 avgDailyRate={monthSummary.avgDailyRate}
                 activeDate={data.activeDate}
-                title="30-day routine completion chart"
+                title="Grafik rutinitas 30 hari"
               />
 
               <div className="border-t border-[var(--border)] pt-4">
                 <h3 className="mb-3 text-sm font-medium text-[var(--text)]">
-                  Calendar view (30d)
+                  Kalender (30 hr)
                 </h3>
                 <div className="grid grid-cols-7 gap-1.5">
                   {series30d.map((day) => (
@@ -228,11 +228,11 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
 
               <QuestConsistencyList
                 items={breakdown30d}
-                label="Per-routine consistency (30d)"
+                label="Konsistensi per tugas (30 hr)"
               />
 
               <FlexibleList
-                title="Flexible monthly quests"
+                title="Tugas fleksibel bulanan"
                 items={data.flexibleStatus.monthly}
               />
             </section>
@@ -242,10 +242,10 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
             <section className="space-y-5 rounded-2xl bg-[var(--surface)] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-base font-medium text-[var(--text)]">
-                  365-day heatmap
+                  Peta konsistensi 365 hari
                 </h2>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--faint)]">
-                  <span>None</span>
+                  <span>Kosong</span>
                   <span className="h-2.5 w-2.5 rounded-xs border border-[var(--border)] bg-[var(--ground)]" />
                   <span>0%</span>
                   <span className="h-2.5 w-2.5 rounded-xs bg-[var(--heat-0)]" />
@@ -255,7 +255,7 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
                   <span className="h-2.5 w-2.5 rounded-xs bg-[var(--heat-4)]" />
                   <span>100%</span>
                   <span className="ml-1 h-2.5 w-2.5 rounded-xs border border-[var(--warning)] bg-[var(--pill-warning-bg)]" />
-                  <span>Rest</span>
+                  <span>Istirahat</span>
                 </div>
               </div>
 
@@ -270,7 +270,7 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
               </div>
 
               <FlexibleList
-                title="Flexible yearly quests"
+                title="Tugas fleksibel tahunan"
                 items={data.flexibleStatus.yearly}
               />
             </section>
@@ -282,7 +282,7 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
         <div className="space-y-4">
           {data.growthMetrics.length === 0 ? (
             <section className="rounded-2xl bg-[var(--surface)] p-5">
-              <EmptyState message="No growth metrics created yet. Add one in Manage → Growth metrics." />
+              <EmptyState message="Belum ada target progres. Tambah di Kelola → Target Progres." />
             </section>
           ) : (
             data.growthMetrics.map((metric) => (
@@ -299,10 +299,10 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
       <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text)] sm:text-base">
           <Clock aria-hidden="true" className="h-4 w-4 text-[var(--faint)]" />
-          <span>Recent focus</span>
+          <span>Sesi fokus terbaru</span>
         </h2>
         {data.recentFocusSessions.length === 0 ? (
-          <EmptyState icon={Clock} message="No focus sessions yet." />
+          <EmptyState icon={Clock} message="Belum ada sesi fokus." />
         ) : (
           <ul className="divide-y divide-[var(--rule)]">
             {data.recentFocusSessions.map((s) => (
@@ -312,7 +312,7 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
               >
                 <div className="min-w-0">
                   <span className="font-medium text-[var(--text)]">
-                    {s.label ?? s.questTitle ?? "Free focus"}
+                    {s.label ?? s.questTitle ?? "Fokus bebas"}
                   </span>
                   {s.label && s.questTitle && (
                     <span className="ml-2 text-xs text-[var(--muted)]">
@@ -321,7 +321,7 @@ export function SummaryDashboard({ data }: { data: SummaryAnalyticsDTO }) {
                   )}
                 </div>
                 <div className="num flex shrink-0 items-center gap-3 text-xs text-[var(--muted)]">
-                  <span>{formatFocusMinutes(s.durationMin)}</span>
+                  <span>{formatFocusMinutesId(s.durationMin)}</span>
                   {s.completedAt && (
                     <span className="text-[var(--faint)]">
                       {s.completedAt.slice(0, 10)}

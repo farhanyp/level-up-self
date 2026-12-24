@@ -6,15 +6,9 @@ import type {
   DebtPartyOptionDTO,
   FinanceCategoryDTO,
   FinanceTransactionDTO,
-  LifetimeSummaryCompactDTO,
   WalletDTO,
 } from "@/lib/cached-queries";
 import { computeAutoCoverShortfall } from "@/lib/finance-analytics";
-import {
-  addWholeDays,
-  computeTimeCost,
-  formatLifeDuration,
-} from "@/lib/lifetime-analytics";
 import {
   TRANSACTION_TYPES,
   type DebtEntryKindValue,
@@ -42,8 +36,8 @@ import { DebtLinkSection } from "./transaction-form/debt-link-section";
 import { WalletFields } from "./transaction-form/wallet-fields";
 
 const TYPE_LABELS: Record<TransactionTypeValue, string> = {
-  EXPENSE: "Expense",
-  INCOME: "Income",
+  EXPENSE: "Pengeluaran",
+  INCOME: "Pemasukan",
   TRANSFER: "Transfer",
 };
 
@@ -54,7 +48,6 @@ export function TransactionFormModal({
   wallets,
   categories,
   debtParties = [],
-  lifetime = null,
   onClose,
 }: {
   initialTx?: FinanceTransactionDTO | null;
@@ -63,7 +56,6 @@ export function TransactionFormModal({
   wallets: WalletDTO[];
   categories: FinanceCategoryDTO[];
   debtParties?: DebtPartyOptionDTO[];
-  lifetime?: LifetimeSummaryCompactDTO | null;
   onClose: () => void;
 }) {
   const formId = useId();
@@ -126,15 +118,12 @@ export function TransactionFormModal({
       : ""
   );
   const [error, setError] = useState<string | null>(null);
-  const [confirmingBigPurchase, setConfirmingBigPurchase] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const filteredCategories = categories.filter((c) => c.type === type);
   const resolvedCategoryId = filteredCategories.some((c) => c.id === categoryId)
     ? categoryId
     : filteredCategories[0]?.id ?? "";
-  const selectedCategory =
-    filteredCategories.find((c) => c.id === resolvedCategoryId) ?? null;
 
   const sourceWallet = wallets.find((w) => w.id === walletId);
   const amount = parseRupiahToNumber(amountRaw);
@@ -246,31 +235,6 @@ export function TransactionFormModal({
     ? parseRupiahToNumber(debtAmountRaw)
     : amount;
 
-  const hasBurnRate =
-    lifetime !== null && lifetime.effectiveDailyBurn > 0 && amount > 0;
-  const txTimeCost = hasBurnRate
-    ? computeTimeCost(amount, lifetime.effectiveDailyBurn, lifetime.hourlyWage)
-    : null;
-  const isBigNonEssential =
-    !initialTx &&
-    type === "EXPENSE" &&
-    !selectedCategory?.isEssential &&
-    txTimeCost !== null &&
-    lifetime !== null &&
-    txTimeCost.days >= lifetime.bigPurchaseDays;
-  const projectedUntilDate = (() => {
-    if (!lifetime || !txTimeCost || !lifetime.surviveUntilDate) return null;
-    if (type === "TRANSFER") return null;
-    if (type === "EXPENSE" && selectedCategory?.isEssential) {
-      return lifetime.surviveUntilDate;
-    }
-    const afterDays =
-      type === "INCOME"
-        ? lifetime.totalDays + txTimeCost.days
-        : Math.max(0, lifetime.totalDays - txTimeCost.days);
-    return addWholeDays(activeDate, afterDays);
-  })();
-
   const handleWalletIdChange = (next: string) => {
     setWalletId(next);
     if (next === targetWalletId) {
@@ -284,7 +248,7 @@ export function TransactionFormModal({
     setError(null);
 
     if (amount < 1) {
-      setError("Amount must be at least Rp 1.");
+      setError("Nominal minimal Rp 1.");
       return;
     }
     if (sourceLockedForOutflow) {
@@ -314,12 +278,7 @@ export function TransactionFormModal({
     }
 
     if (isCreatingDebtParty && !newDebtPartyName.trim()) {
-      setError("Enter a name for the new person / entity.");
-      return;
-    }
-
-    if (isBigNonEssential && !confirmingBigPurchase) {
-      setConfirmingBigPurchase(true);
+      setError("Isi nama orang / pihak baru.");
       return;
     }
 
@@ -361,7 +320,7 @@ export function TransactionFormModal({
         onClose();
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Failed to save transaction."
+          err instanceof Error ? err.message : "Gagal menyimpan transaksi."
         );
       }
     });
@@ -369,7 +328,7 @@ export function TransactionFormModal({
 
   return (
     <Modal
-      title={initialTx ? "Edit transaction" : "Record transaction"}
+      title={initialTx ? "Ubah transaksi" : "Catat transaksi"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -377,7 +336,7 @@ export function TransactionFormModal({
 
         <div
           role="group"
-          aria-label="Transaction type"
+          aria-label="Jenis transaksi"
           className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--border)] bg-[var(--ground)] p-1"
         >
           {TRANSACTION_TYPES.map((t) => (
@@ -388,7 +347,6 @@ export function TransactionFormModal({
               onClick={() => {
                 setType(t);
                 setError(null);
-                setConfirmingBigPurchase(false);
                 if (!initialTx && t !== "INCOME" && sourceWallet?.isLocked) {
                   const firstUnlocked = wallets.find((w) => !w.isLocked);
                   if (firstUnlocked) {
@@ -425,17 +383,14 @@ export function TransactionFormModal({
               htmlFor={`${formId}-amount`}
               className="mb-1.5 block text-sm font-medium text-[var(--text)]"
             >
-              Amount
+              Nominal
             </label>
             <RupiahInput
               id={`${formId}-amount`}
               name="amount"
               required
               value={amountRaw}
-              onValueChange={(next) => {
-                setAmountRaw(next);
-                if (confirmingBigPurchase) setConfirmingBigPurchase(false);
-              }}
+              onValueChange={setAmountRaw}
               placeholder="50.000"
               aria-describedby={`${formId}-amount-preview`}
             />
@@ -445,31 +400,6 @@ export function TransactionFormModal({
             >
               {formatRupiah(amount)}
             </span>
-            {txTimeCost && type !== "TRANSFER" && (
-              <p className="num mt-1 text-xs text-[var(--muted)]">
-                {type === "INCOME" ? (
-                  <span className="text-[var(--positive)]">
-                    +{formatLifeDuration(txTimeCost.days)} life
-                  </span>
-                ) : selectedCategory?.isEssential ? (
-                  <span>
-                    Essential need (preserves this month&apos;s survival)
-                  </span>
-                ) : (
-                  <span className="text-[var(--warning)]">
-                    {formatLifeDuration(-txTimeCost.days, { signed: true })} life
-                  </span>
-                )}
-                {txTimeCost.workHours !== null
-                  ? ` · ${txTimeCost.workHours.toFixed(1)}h work`
-                  : ""}
-                {projectedUntilDate &&
-                lifetime?.surviveUntilDate &&
-                projectedUntilDate !== lifetime.surviveUntilDate
-                  ? ` · Until ${lifetime.surviveUntilDate} → ${projectedUntilDate}`
-                  : ""}
-              </p>
-            )}
           </div>
 
           {type === "TRANSFER" && !hideSourceWallet && (
@@ -478,7 +408,7 @@ export function TransactionFormModal({
                 htmlFor={`${formId}-fee`}
                 className="mb-1.5 block text-sm font-medium text-[var(--text)]"
               >
-                Admin fee (optional)
+                Biaya admin (opsional)
               </label>
               <RupiahInput
                 id={`${formId}-fee`}
@@ -566,17 +496,18 @@ export function TransactionFormModal({
               htmlFor={`${formId}-category`}
               className="mb-1.5 block text-sm font-medium text-[var(--text)]"
             >
-              Category
+              Kategori
             </label>
             {filteredCategories.length === 0 ? (
               <div className="rounded-lg border border-dashed border-[var(--control)] px-3 py-2 text-xs text-[var(--muted)]">
-                No {type.toLowerCase()} categories yet.{" "}
+                Belum ada kategori{" "}
+                {type === "INCOME" ? "pemasukan" : "pengeluaran"}.{" "}
                 <Link
                   href="/finance/categories"
                   onClick={onClose}
                   className="text-[var(--text)] underline"
                 >
-                  Create category
+                  Buat kategori
                 </Link>
               </div>
             ) : (
@@ -585,10 +516,7 @@ export function TransactionFormModal({
                 name="categoryId"
                 required
                 value={resolvedCategoryId}
-                onChange={(e) => {
-                  setCategoryId(e.target.value);
-                  if (confirmingBigPurchase) setConfirmingBigPurchase(false);
-                }}
+                onChange={(e) => setCategoryId(e.target.value)}
                 className={INPUT_CLASS}
               >
                 {filteredCategories.map((c) => (
@@ -608,8 +536,8 @@ export function TransactionFormModal({
               className="mb-1.5 block text-sm font-medium text-[var(--text)]"
             >
               {type === "TRANSFER"
-                ? "Description (optional)"
-                : "Item / description"}
+                ? "Keterangan (opsional)"
+                : "Nama / keterangan"}
             </label>
             <input
               id={`${formId}-title`}
@@ -620,10 +548,10 @@ export function TransactionFormModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder={
                 type === "EXPENSE"
-                  ? "e.g. Token PLN Desember"
+                  ? "cth. Token PLN Desember"
                   : type === "INCOME"
-                    ? "e.g. Gaji bulan Desember"
-                    : "e.g. Alokasi tagihan listrik"
+                    ? "cth. Gaji bulan Desember"
+                    : "cth. Alokasi tagihan listrik"
               }
               className={INPUT_CLASS}
             />
@@ -633,7 +561,7 @@ export function TransactionFormModal({
               htmlFor={`${formId}-date`}
               className="mb-1.5 block text-sm font-medium text-[var(--text)]"
             >
-              Date
+              Tanggal
             </label>
             <input
               id={`${formId}-date`}
@@ -652,7 +580,7 @@ export function TransactionFormModal({
             htmlFor={`${formId}-note`}
             className="mb-1.5 block text-sm font-medium text-[var(--text)]"
           >
-            Note (optional)
+            Catatan (opsional)
           </label>
           <input
             id={`${formId}-note`}
@@ -660,42 +588,14 @@ export function TransactionFormModal({
             maxLength={300}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Additional details"
+            placeholder="Detail tambahan"
             className={INPUT_CLASS}
           />
         </div>
 
-        {confirmingBigPurchase && txTimeCost && (
-          <div
-            role="alert"
-            aria-live="polite"
-            className="space-y-1 rounded-xl border border-[var(--warning)] bg-[var(--pill-warning-bg)] px-3.5 py-2.5 text-xs text-[var(--pill-warning-ink)]"
-          >
-            <p className="font-medium">
-              This non-essential expense costs{" "}
-              <span className="num">{formatLifeDuration(txTimeCost.days)}</span>{" "}
-              of your survival time
-              {txTimeCost.workHours !== null
-                ? ` (${txTimeCost.workHours.toFixed(1)}h work)`
-                : ""}
-              .
-            </p>
-            <p className="text-[var(--muted)]">
-              Click &quot;Save anyway&quot; to confirm, or adjust the amount.
-            </p>
-          </div>
-        )}
-
         <div className="flex justify-end gap-2 pt-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              if (confirmingBigPurchase) setConfirmingBigPurchase(false);
-              else onClose();
-            }}
-          >
-            {confirmingBigPurchase ? "Back" : "Cancel"}
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Batal
           </Button>
           <Button
             type="submit"
@@ -713,11 +613,7 @@ export function TransactionFormModal({
               (usingAutoCover && (!coverWallet || !coverHasEnough))
             }
           >
-            {confirmingBigPurchase
-              ? "Save anyway"
-              : initialTx
-                ? "Save changes"
-                : "Save"}
+            {initialTx ? "Simpan perubahan" : "Simpan"}
           </Button>
         </div>
       </form>

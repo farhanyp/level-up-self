@@ -107,7 +107,7 @@ export function optionalRupiahIntSchema(options?: { min?: number; max?: number }
 /**
  * Parses a required integer string (or number) within [min, max].
  */
-export function intStringSchema(min: number, max: number, label = "Value") {
+export function intStringSchema(min: number, max: number, label = "Nilai") {
   return z
     .union([z.string(), z.number()])
     .transform((val, ctx) => {
@@ -115,7 +115,7 @@ export function intStringSchema(min: number, max: number, label = "Value") {
       if (parsed === null) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `${label} must be a valid integer.`,
+          message: `${label} harus berupa bilangan bulat yang valid.`,
         });
         return z.NEVER;
       }
@@ -127,7 +127,7 @@ export function intStringSchema(min: number, max: number, label = "Value") {
 /**
  * Parses a required finite decimal string (or number).
  */
-export function decimalStringSchema(label = "Value") {
+export function decimalStringSchema(label = "Nilai") {
   return z
     .union([z.string(), z.number()])
     .transform((val, ctx) => {
@@ -135,7 +135,7 @@ export function decimalStringSchema(label = "Value") {
       if (parsed === null) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `${label} must be a valid number.`,
+          message: `${label} harus berupa angka yang valid.`,
         });
         return z.NEVER;
       }
@@ -147,7 +147,7 @@ export function decimalStringSchema(label = "Value") {
 /**
  * Parses an optional finite decimal string (empty / null / undefined -> null).
  */
-export function optionalDecimalStringSchema(label = "Value") {
+export function optionalDecimalStringSchema(label = "Nilai") {
   return z
     .union([z.string(), z.number(), z.null(), z.undefined()])
     .transform((val, ctx) => {
@@ -157,7 +157,7 @@ export function optionalDecimalStringSchema(label = "Value") {
       if (parsed === null) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `${label} must be a valid number.`,
+          message: `${label} harus berupa angka yang valid.`,
         });
         return z.NEVER;
       }

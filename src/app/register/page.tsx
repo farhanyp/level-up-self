@@ -26,7 +26,7 @@ export default function RegisterPage() {
     setLoading(false);
 
     if (res.error) {
-      setError(res.error.message ?? "Registration failed.");
+      setError(res.error.message ?? "Gagal membuat akun.");
       return;
     }
 
@@ -43,7 +43,7 @@ export default function RegisterPage() {
         <div className="space-y-1.5">
           <BrandMark />
           <h1 className="text-lg font-semibold text-[var(--text)]">
-            Owner setup
+            Buat akun pemilik
           </h1>
         </div>
 
@@ -52,7 +52,7 @@ export default function RegisterPage() {
         <div className="space-y-3.5">
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Name
+              Nama
             </label>
             <input
               required
@@ -79,7 +79,7 @@ export default function RegisterPage() {
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Password (min 8)
+              Kata sandi (min. 8 karakter)
             </label>
             <input
               type="password"
@@ -95,16 +95,16 @@ export default function RegisterPage() {
 
         <Button type="submit" disabled={loading} className="w-full">
           <UserPlus aria-hidden="true" className="h-4 w-4" />
-          <span>{loading ? "Creating..." : "Create account"}</span>
+          <span>{loading ? "Membuat..." : "Buat akun"}</span>
         </Button>
 
         <p className="text-center text-xs text-[var(--faint)]">
-          Have an account?{" "}
+          Sudah punya akun?{" "}
           <Link
             href="/login"
             className="text-[var(--text)] underline underline-offset-4"
           >
-            Sign in
+            Masuk
           </Link>
         </p>
       </form>

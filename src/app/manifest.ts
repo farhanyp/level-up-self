@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "QuestLog — Discipline Quest Tracker",
+    name: "QuestLog — Catatan Disiplin & Keuangan",
     short_name: "QuestLog",
     description:
-      "Multi-frequency discipline quest board, progress summary, and focus timer.",
+      "Catatan tugas harian, statistik progres, timer fokus, dan keuangan pribadi.",
     start_url: "/",
     display: "standalone",
     background_color: "#000000",
@@ -26,9 +26,9 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     shortcuts: [
-      { name: "Today's Quests", short_name: "Quests", url: "/" },
-      { name: "Manage Quests", short_name: "Manage", url: "/quests" },
-      { name: "Dashboard & Heatmap", short_name: "Dashboard", url: "/dashboard" },
+      { name: "Tugas Hari Ini", short_name: "Tugas", url: "/" },
+      { name: "Kelola Tugas", short_name: "Kelola", url: "/quests" },
+      { name: "Statistik & Kalender", short_name: "Statistik", url: "/dashboard" },
     ],
   };
 }

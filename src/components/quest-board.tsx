@@ -12,7 +12,7 @@ import {
   RotateCw,
 } from "lucide-react";
 import type { GrowthMetricDTO, QuestDTO } from "@/lib/cached-queries";
-import { formatFrequencyLabel } from "@/lib/formatters";
+import { formatFrequencyId } from "@/lib/ui-labels";
 import { getDueDatesInRange } from "@/lib/quest-dates";
 import type { TodaySummaryDTO } from "@/services/quest.service";
 import {
@@ -31,16 +31,16 @@ type BoardMode = "ROUTINE" | "GROWTH";
 type TabKey = "DAILY" | "WEEKLY" | "MONTHLY" | "INTERVAL" | "CUSTOM";
 
 const BOARD_MODES: TabOption<BoardMode>[] = [
-  { key: "ROUTINE", label: "Routine" },
-  { key: "GROWTH", label: "Growth" },
+  { key: "ROUTINE", label: "Rutinitas" },
+  { key: "GROWTH", label: "Progres" },
 ];
 
 const TABS: TabOption<TabKey>[] = [
-  { key: "DAILY", label: "Daily" },
-  { key: "WEEKLY", label: "Weekly" },
-  { key: "MONTHLY", label: "Monthly" },
+  { key: "DAILY", label: "Harian" },
+  { key: "WEEKLY", label: "Mingguan" },
+  { key: "MONTHLY", label: "Bulanan" },
   { key: "INTERVAL", label: "Interval" },
-  { key: "CUSTOM", label: "Range" },
+  { key: "CUSTOM", label: "Rentang" },
 ];
 
 function CycleProgressRing({ pct }: { pct: number }) {
@@ -190,10 +190,10 @@ export function QuestBoard({
                   {summary.completedCount}/{summary.dueCount}
                 </h1>
                 {summary.isDailyClear && (
-                  <StatusPill tone="positive">Clear</StatusPill>
+                  <StatusPill tone="positive">Tuntas</StatusPill>
                 )}
                 {summary.isRestDay && (
-                  <StatusPill tone="warning">Rest</StatusPill>
+                  <StatusPill tone="warning">Istirahat</StatusPill>
                 )}
               </div>
               <div className="num mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--muted)]">
@@ -220,12 +220,12 @@ export function QuestBoard({
             variant="secondary"
             disabled={isRestPending}
             onClick={handleRestDay}
-            aria-label={summary.isRestDay ? "End rest day" : "Rest day"}
+            aria-label={summary.isRestDay ? "Akhiri hari istirahat" : "Hari istirahat"}
             className="shrink-0"
           >
             <Moon aria-hidden="true" className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">
-              {summary.isRestDay ? "End rest" : "Rest day"}
+              {summary.isRestDay ? "Selesai istirahat" : "Istirahat"}
             </span>
           </Button>
         </div>
@@ -242,7 +242,7 @@ export function QuestBoard({
         tabs={BOARD_MODES}
         active={boardMode}
         onChange={setBoardMode}
-        ariaLabel="Tracking mode"
+        ariaLabel="Mode pelacakan"
       />
 
       {boardMode === "GROWTH" ? (
@@ -256,13 +256,13 @@ export function QuestBoard({
             tabs={TABS}
             active={tab}
             onChange={setTab}
-            ariaLabel="Routine schedule filter"
+            ariaLabel="Filter jadwal rutinitas"
           />
 
           {tab === "CUSTOM" && (
             <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
               <label className="flex items-center gap-1.5 text-xs text-[var(--muted)]">
-                <span>From</span>
+                <span>Dari</span>
                 <input
                   type="date"
                   value={rangeStart}
@@ -271,7 +271,7 @@ export function QuestBoard({
                 />
               </label>
               <label className="flex items-center gap-1.5 text-xs text-[var(--muted)]">
-                <span>To</span>
+                <span>Sampai</span>
                 <input
                   type="date"
                   value={rangeEnd}
@@ -288,8 +288,8 @@ export function QuestBoard({
                 icon={ListChecks}
                 message={
                   initialQuests.length === 0
-                    ? "No quests yet."
-                    : "No quests scheduled here."
+                    ? "Belum ada tugas."
+                    : "Tidak ada tugas di jadwal ini."
                 }
               />
               {initialQuests.length === 0 && (
@@ -298,7 +298,7 @@ export function QuestBoard({
                     href="/quests"
                     className="text-xs font-medium text-[var(--text)] underline underline-offset-4"
                   >
-                    Add quest in Manage
+                    Tambah tugas di Kelola
                   </Link>
                 </div>
               )}
@@ -360,11 +360,11 @@ export function QuestBoard({
                     <div className="flex shrink-0 items-center gap-1.5">
                       {q.category === "BASELINE" && (
                         <StatusPill tone="neutral" className="hidden sm:inline-flex">
-                          Basics
+                          Dasar
                         </StatusPill>
                       )}
                       <StatusPill tone="neutral">
-                        {formatFrequencyLabel(q.frequencyType, q.scheduleConfig)}
+                        {formatFrequencyId(q.frequencyType, q.scheduleConfig)}
                       </StatusPill>
                     </div>
                   </li>

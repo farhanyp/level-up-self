@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import type { DailyCompletionPoint } from "@/lib/analytics";
-import { formatFocusMinutes } from "@/lib/formatters";
+import { formatFocusMinutesId } from "@/lib/ui-labels";
 
 type ChartMode = "LINE" | "NORMALIZED" | "VOLUME";
 
 const MODES: { key: ChartMode; label: string }[] = [
-  { key: "LINE", label: "Line (%)" },
-  { key: "NORMALIZED", label: "100% bar" },
-  { key: "VOLUME", label: "Volume" },
+  { key: "LINE", label: "Garis (%)" },
+  { key: "NORMALIZED", label: "Batang 100%" },
+  { key: "VOLUME", label: "Jumlah" },
 ];
 
 const SVG_W = 680;
@@ -50,9 +50,9 @@ function buildLineSegments(
 }
 
 function statusText(p: DailyCompletionPoint): string {
-  if (p.isRestDay) return "Rest day";
-  if (p.dueCount === 0) return "No quests scheduled";
-  return `${p.completedCount}/${p.dueCount} done · ${p.missedCount} missed · ${p.rate}%`;
+  if (p.isRestDay) return "Hari istirahat";
+  if (p.dueCount === 0) return "Tidak ada tugas terjadwal";
+  return `${p.completedCount}/${p.dueCount} selesai · ${p.missedCount} terlewat · ${p.rate}%`;
 }
 
 export function RoutineCompletionChart({
@@ -102,7 +102,7 @@ export function RoutineCompletionChart({
             <>
               <span className="font-medium text-[var(--text)]">
                 {activePoint.date}
-                {activePoint.date === activeDate ? " (today)" : ""}
+                {activePoint.date === activeDate ? " (hari ini)" : ""}
               </span>
               <span className="mx-1.5 text-[var(--faint)]">·</span>
               <span>{statusText(activePoint)}</span>
@@ -110,19 +110,19 @@ export function RoutineCompletionChart({
                 <>
                   <span className="mx-1.5 text-[var(--faint)]">·</span>
                   <span>
-                    {formatFocusMinutes(activePoint.focusMinutes)} focus
+                    {formatFocusMinutesId(activePoint.focusMinutes)} fokus
                   </span>
                 </>
               )}
             </>
           ) : (
-            "No days in range"
+            "Tidak ada hari dalam rentang ini"
           )}
         </div>
 
         <div
           role="group"
-          aria-label="Chart display mode"
+          aria-label="Mode tampilan grafik"
           className="flex items-center gap-1 rounded-full bg-[var(--ground)] p-0.5"
         >
           {MODES.map((m) => (
@@ -193,7 +193,7 @@ export function RoutineCompletionChart({
                 fontSize={10}
                 fill="var(--faint)"
               >
-                Avg {avgDailyRate}%
+                Rata-rata {avgDailyRate}%
               </text>
             </g>
           )}
@@ -398,21 +398,21 @@ export function RoutineCompletionChart({
       <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--faint)]">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 rounded-xs bg-[var(--accent)]" />
-          Completed
+          Selesai
         </span>
         {mode !== "LINE" && (
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-2 w-2 rounded-xs bg-[var(--heat-0)]" />
-            Missed
+            Terlewat
           </span>
         )}
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 rounded-xs border border-[var(--warning)] bg-[var(--pill-warning-bg)]" />
-          Rest day
+          Istirahat
         </span>
         {mode !== "VOLUME" && (
           <span className="text-[var(--faint)]">
-            Equal weight per day (5/10 = 10/20 = 50%)
+            Bobot sama tiap hari (5/10 = 10/20 = 50%)
           </span>
         )}
       </div>

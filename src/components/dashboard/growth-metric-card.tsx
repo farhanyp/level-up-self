@@ -22,15 +22,15 @@ import { formatRate } from "./routine-widgets";
 
 function trendBadge(status: GrowthTrendStatus) {
   if (status === "IMPROVING") {
-    return <StatusPill tone="positive">Improving</StatusPill>;
+    return <StatusPill tone="positive">Meningkat</StatusPill>;
   }
   if (status === "REGRESSING") {
-    return <StatusPill tone="negative">Regressing</StatusPill>;
+    return <StatusPill tone="negative">Menurun</StatusPill>;
   }
   if (status === "PLATEAU") {
-    return <StatusPill tone="warning">Plateau</StatusPill>;
+    return <StatusPill tone="warning">Stabil</StatusPill>;
   }
-  return <StatusPill tone="neutral">Need more data</StatusPill>;
+  return <StatusPill tone="neutral">Perlu data lagi</StatusPill>;
 }
 
 export function GrowthMetricCard({
@@ -96,7 +96,7 @@ export function GrowthMetricCard({
             </h2>
             {trendBadge(metric.stats.trendStatus)}
             {metric.autoLogFocus && (
-              <StatusPill tone="positive">Auto focus</StatusPill>
+              <StatusPill tone="positive">Fokus otomatis</StatusPill>
             )}
           </div>
           {metric.description && (
@@ -106,11 +106,11 @@ export function GrowthMetricCard({
           )}
           {metric.linkedRoutine && (
             <p className="num mt-1 text-xs text-[var(--faint)]">
-              Linked routine:{" "}
+              Rutinitas terkait:{" "}
               <span className="text-[var(--muted)]">
                 {metric.linkedRoutine.title}
               </span>{" "}
-              · 7d {formatRate(metric.linkedRoutine.rate7d)} · 30d{" "}
+              · 7 hr {formatRate(metric.linkedRoutine.rate7d)} · 30 hr{" "}
               {formatRate(metric.linkedRoutine.rate30d)}
             </p>
           )}
@@ -125,10 +125,10 @@ export function GrowthMetricCard({
           <div className={`num text-xs ${deltaTone}`}>
             {metric.stats.delta !== null &&
             metric.stats.trendStatus !== "INSUFFICIENT"
-              ? `${formatSignedDelta(metric.stats.delta, metric.unit)} from start`
+              ? `${formatSignedDelta(metric.stats.delta, metric.unit)} dari awal`
               : metric.targetValue !== null
                 ? `Target ${formatMetricValue(metric.targetValue, metric.unit)}`
-                : "1st entry starts baseline"}
+                : "Catatan pertama jadi titik awal"}
           </div>
         </div>
       </div>
@@ -137,13 +137,13 @@ export function GrowthMetricCard({
         <div className="space-y-1">
           <div className="num flex justify-between text-xs text-[var(--faint)]">
             <span>
-              Start{" "}
+              Awal{" "}
               {metric.stats.baselineValue !== null
                 ? formatMetricValue(metric.stats.baselineValue, metric.unit)
                 : "—"}
             </span>
             <span>
-              {metric.stats.progressPct}% to{" "}
+              {metric.stats.progressPct}% menuju{" "}
               {metric.targetValue !== null
                 ? formatMetricValue(metric.targetValue, metric.unit)
                 : "target"}
@@ -176,7 +176,7 @@ export function GrowthMetricCard({
             type="text"
             inputMode="decimal"
             required
-            aria-label={`Log ${metric.title} for ${activeDate}`}
+            aria-label={`Catat ${metric.title} untuk ${activeDate}`}
             value={val}
             onChange={(e) => setVal(sanitizeDecimalInput(e.target.value))}
             placeholder={
@@ -189,14 +189,14 @@ export function GrowthMetricCard({
         <input
           type="text"
           maxLength={200}
-          aria-label={`${metric.title} entry note`}
+          aria-label={`Catatan ${metric.title}`}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Note (optional)"
+          placeholder="Catatan (opsional)"
           className={`${INPUT_SM_CLASS} min-w-36 flex-1 text-xs`}
         />
         <Button type="submit" variant="secondary" disabled={isPending}>
-          {metric.todayValue !== null ? "Update today" : "Log today"}
+          {metric.todayValue !== null ? "Perbarui hari ini" : "Catat hari ini"}
         </Button>
       </form>
 
@@ -222,7 +222,7 @@ export function GrowthMetricCard({
                 type="button"
                 disabled={isPending}
                 onClick={() => handleDeleteLog(log.id)}
-                aria-label={`Delete entry on ${log.activeDate}`}
+                aria-label={`Hapus catatan tanggal ${log.activeDate}`}
                 className="rounded-full p-1 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--negative)]"
               >
                 <Trash2 className="h-3.5 w-3.5" />

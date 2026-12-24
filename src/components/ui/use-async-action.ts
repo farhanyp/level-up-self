@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
  * Shared transition state for list/manager mutations with error reporting
  * and inline two-step delete confirmation.
  */
-export function useAsyncAction(fallbackError = "Action failed.") {
+export function useAsyncAction(fallbackError = "Terjadi kesalahan.") {
   const [error, setError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();

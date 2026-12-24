@@ -4,21 +4,21 @@ import { intStringSchema } from "./schema-helpers";
 export const scheduleConfigSchema = z.union([
   z.object({}).strict(),
   z.object({
-    intervalDays: intStringSchema(1, 365, "Interval days"),
+    intervalDays: intStringSchema(1, 365, "Jarak hari"),
     anchorDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   }),
   z.object({
     mode: z.literal("SPECIFIC_DAYS"),
-    daysOfWeek: z.array(intStringSchema(1, 7, "Day of week")).min(1),
+    daysOfWeek: z.array(intStringSchema(1, 7, "Hari")).min(1),
   }),
   z.object({
     mode: z.literal("SPECIFIC_DATE"),
-    dayOfMonth: intStringSchema(1, 31, "Day of month"),
+    dayOfMonth: intStringSchema(1, 31, "Tanggal"),
   }),
   z.object({
     mode: z.literal("SPECIFIC_DATE"),
-    month: intStringSchema(1, 12, "Month"),
-    day: intStringSchema(1, 31, "Day"),
+    month: intStringSchema(1, 12, "Bulan"),
+    day: intStringSchema(1, 31, "Tanggal"),
   }),
   z.object({
     mode: z.literal("FLEXIBLE"),
@@ -105,7 +105,7 @@ export const updateQuestSchema = z
 
 export const preferencesSchema = z.object({
   timezone: z.string().min(1).max(80),
-  dailyResetHour: intStringSchema(0, 23, "Daily reset hour"),
+  dailyResetHour: intStringSchema(0, 23, "Jam reset harian"),
 });
 
 export type CreateQuestInput = z.input<typeof createQuestSchema>;

@@ -40,7 +40,7 @@ export function GrowthTrendChart({
   if (logs.length === 0) {
     return (
       <div className="flex h-28 items-center justify-center rounded-xl border border-dashed border-[var(--control)] text-xs text-[var(--faint)]">
-        Log your first entry to plot progression.
+        Catat data pertama untuk melihat grafik progres.
       </div>
     );
   }
@@ -95,7 +95,7 @@ export function GrowthTrendChart({
         viewBox={`0 0 ${SVG_W} ${SVG_H}`}
         className="num block h-auto w-full"
         role="img"
-        aria-label={`${title} progression line chart`}
+        aria-label={`Grafik perkembangan ${title}`}
       >
         {yTicks.map((t, idx) => {
           const yy = yAt(t);

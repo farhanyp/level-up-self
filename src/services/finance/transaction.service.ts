@@ -36,10 +36,6 @@ import {
 } from "@/repositories/finance.repository";
 import { findUserProfile } from "@/repositories/user.repository";
 import {
-  getLifetimeContextForTx,
-  type LifetimeSummaryCompactDTO,
-} from "@/services/lifetime.service";
-import {
   resolveDebtPartyLabelTx,
   syncTransactionDebtTx,
   type DebtPartyOptionDTO,
@@ -63,7 +59,6 @@ export interface FinanceOverviewDTO {
   monthSummary: CashflowSummary;
   wallets: WalletDTO[];
   recentTransactions: FinanceTransactionDTO[];
-  lifetime: LifetimeSummaryCompactDTO | null;
 }
 
 export interface FinanceWalletsPageDTO {
@@ -82,7 +77,6 @@ export interface FinanceTransactionsPageDTO {
   categories: FinanceCategoryDTO[];
   debtParties: DebtPartyOptionDTO[];
   transactions: FinanceTransactionDTO[];
-  lifetime: LifetimeSummaryCompactDTO | null;
 }
 
 export interface WalletPeriodFlowDTO {
@@ -582,11 +576,10 @@ export async function getFinanceOverviewData(
     activeDate
   );
 
-  const [activeWallets, monthTxRows, recentRows, lifetime] = await Promise.all([
+  const [activeWallets, monthTxRows, recentRows] = await Promise.all([
     findActiveWallets(userId),
     findTransactionsInRange(userId, monthRange.startDate, monthRange.endDate),
     findRecentTransactions(userId, 5),
-    getLifetimeContextForTx(userId, activeDate),
   ]);
 
   const monthTxs = monthTxRows.map(toTransactionDTO);
@@ -604,7 +597,6 @@ export async function getFinanceOverviewData(
     monthSummary: summarizeCashflow(analyticsTxs),
     wallets: walletDTOs,
     recentTransactions: recentRows.map(toTransactionDTO),
-    lifetime,
   };
 }
 
@@ -647,13 +639,12 @@ export async function getFinanceTransactionsData(
   startDate: string,
   endDate: string
 ): Promise<FinanceTransactionsPageDTO> {
-  const [activeWallets, activeCategories, activeDebtParties, txRows, lifetime] =
+  const [activeWallets, activeCategories, activeDebtParties, txRows] =
     await Promise.all([
       findActiveWallets(userId),
       findActiveFinanceCategories(userId),
       findActiveDebtParties(userId),
       findTransactionsInRange(userId, startDate, endDate),
-      getLifetimeContextForTx(userId, activeDate),
     ]);
 
   const { walletDTOs } = await computeWalletsWithBalances(userId, activeWallets);
@@ -667,14 +658,12 @@ export async function getFinanceTransactionsData(
       id: c.id,
       name: c.name,
       type: c.type as FinanceCategoryTypeValue,
-      isEssential: c.isEssential,
       isArchived: c.isArchived,
       sortOrder: c.sortOrder,
       transactionCount: 0,
     })),
     debtParties: activeDebtParties,
     transactions: txRows.map(toTransactionDTO),
-    lifetime,
   };
 }
 

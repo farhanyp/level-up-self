@@ -274,10 +274,10 @@ class WsHub {
     await sendPushToUser(
       userId,
       {
-        title: "Focus Session Complete",
+        title: "Sesi Fokus Selesai",
         body: result.label
-          ? `${result.label} — +${result.durationMin}m focus recorded.`
-          : `+${result.durationMin}m focus recorded for today.`,
+          ? `${result.label} — +${result.durationMin} menit fokus tercatat.`
+          : `+${result.durationMin} menit fokus tercatat untuk hari ini.`,
         url: "/",
         tag: `focus-${sessionId}`,
       },
@@ -322,8 +322,8 @@ class WsHub {
         await sendPushToUser(
           u.id,
           {
-            title: "Daily Reset in 2 Hours",
-            body: `${remaining} quest(s) remaining today. Keep your streak alive.`,
+            title: "Reset Harian 2 Jam Lagi",
+            body: `${remaining} tugas belum selesai hari ini. Jaga konsistensimu.`,
             url: "/",
             tag: `reset-${activeDate}`,
           },

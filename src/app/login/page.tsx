@@ -25,7 +25,7 @@ export default function LoginPage() {
     setLoading(false);
 
     if (res.error) {
-      setError(res.error.message ?? "Sign in failed.");
+      setError(res.error.message ?? "Gagal masuk. Periksa email dan kata sandi.");
       return;
     }
 
@@ -41,7 +41,7 @@ export default function LoginPage() {
       >
         <div className="space-y-1.5">
           <BrandMark />
-          <h1 className="text-lg font-semibold text-[var(--text)]">Sign in</h1>
+          <h1 className="text-lg font-semibold text-[var(--text)]">Masuk</h1>
         </div>
 
         {error && <AlertBanner compact>{error}</AlertBanner>}
@@ -63,7 +63,7 @@ export default function LoginPage() {
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Password
+              Kata sandi
             </label>
             <input
               type="password"
@@ -78,16 +78,16 @@ export default function LoginPage() {
 
         <Button type="submit" disabled={loading} className="w-full">
           <LogIn aria-hidden="true" className="h-4 w-4" />
-          <span>{loading ? "Signing in..." : "Sign in"}</span>
+          <span>{loading ? "Memproses..." : "Masuk"}</span>
         </Button>
 
         <p className="text-center text-xs text-[var(--faint)]">
-          First setup?{" "}
+          Baru pertama kali?{" "}
           <Link
             href="/register"
             className="text-[var(--text)] underline underline-offset-4"
           >
-            Create account
+            Buat akun
           </Link>
         </p>
       </form>

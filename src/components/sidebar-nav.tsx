@@ -35,47 +35,46 @@ interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   {
     id: "discipline",
-    label: "Discipline",
+    label: "Disiplin",
     items: [
       {
         id: "discipline-menu",
         href: "/",
-        label: "Discipline",
+        label: "Disiplin",
         icon: ListChecks,
         children: [
-          { href: "/", label: "Quests" },
-          { href: "/quests", label: "Manage" },
-          { href: "/dashboard", label: "Dashboard" },
+          { href: "/", label: "Tugas Harian" },
+          { href: "/quests", label: "Kelola" },
+          { href: "/dashboard", label: "Statistik" },
         ],
       },
     ],
   },
   {
     id: "finance",
-    label: "Finance",
+    label: "Keuangan",
     items: [
       {
         id: "finance-menu",
         href: "/finance",
         basePath: "/finance",
-        label: "Finance",
+        label: "Keuangan",
         icon: Wallet,
         children: [
-          { href: "/finance", label: "Overview" },
-          { href: "/finance/wallets", label: "Wallets" },
-          { href: "/finance/transactions", label: "Transactions" },
-          { href: "/finance/debts", label: "Debts" },
-          { href: "/finance/categories", label: "Categories" },
-          { href: "/finance/reports", label: "Reports" },
-          { href: "/finance/lifetime", label: "Life-Time" },
+          { href: "/finance", label: "Ringkasan" },
+          { href: "/finance/wallets", label: "Dompet" },
+          { href: "/finance/transactions", label: "Transaksi" },
+          { href: "/finance/debts", label: "Utang" },
+          { href: "/finance/categories", label: "Kategori" },
+          { href: "/finance/reports", label: "Laporan" },
         ],
       },
     ],
   },
   {
     id: "system",
-    label: "System",
-    items: [{ href: "/settings", label: "Settings", icon: Settings }],
+    label: "Sistem",
+    items: [{ href: "/settings", label: "Pengaturan", icon: Settings }],
   },
 ];
 
@@ -149,7 +148,7 @@ export function SidebarNavContent({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-between">
-      <nav aria-label="Main" className="space-y-5">
+      <nav aria-label="Menu utama" className="space-y-5">
         {NAV_GROUPS.map((group) => (
           <div key={group.id} className="space-y-1">
             {!collapsed && (
@@ -278,7 +277,7 @@ export function SidebarNavContent({
             onClick={onNavigate}
             title={
               collapsed
-                ? `Focus active: ${formatCountdown(miniRemaining)}`
+                ? `Fokus aktif: ${formatCountdown(miniRemaining)}`
                 : undefined
             }
             className={`block rounded-lg bg-[var(--surface)] transition-colors hover:bg-[var(--raised)] ${
@@ -292,7 +291,7 @@ export function SidebarNavContent({
             ) : (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--muted)]">Focus active</span>
+                  <span className="text-[var(--muted)]">Fokus aktif</span>
                   <span className="num font-medium text-[var(--accent)]">
                     {formatCountdown(miniRemaining)}
                   </span>
@@ -315,9 +314,9 @@ export function SidebarNavContent({
           {!collapsed && <span className="num">{activeDate ?? "—"}</span>}
           <span
             className="num font-medium text-[var(--text)]"
-            title={collapsed ? `${currentStreak}d streak` : undefined}
+            title={collapsed ? `${currentStreak} hr beruntun` : undefined}
           >
-            {collapsed ? `${currentStreak}d` : `${currentStreak}d streak`}
+            {collapsed ? `${currentStreak} hr` : `${currentStreak} hr beruntun`}
           </span>
         </div>
       </div>

@@ -26,9 +26,6 @@ export function CategoryFormModal({
   const [type, setType] = useState<FinanceCategoryTypeValue>(
     initialCategory?.type ?? defaultType
   );
-  const [isEssential, setIsEssential] = useState(
-    initialCategory?.isEssential ?? false
-  );
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -44,19 +41,17 @@ export function CategoryFormModal({
             id: initialCategory.id,
             name: name.trim(),
             type,
-            isEssential: type === "EXPENSE" ? isEssential : false,
           });
         } else {
           await createFinanceCategoryAction({
             name: name.trim(),
             type,
-            isEssential: type === "EXPENSE" ? isEssential : false,
           });
         }
         onClose();
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Failed to save category."
+          err instanceof Error ? err.message : "Gagal menyimpan kategori."
         );
       }
     });
@@ -64,7 +59,7 @@ export function CategoryFormModal({
 
   return (
     <Modal
-      title={initialCategory ? "Edit category" : "New category"}
+      title={initialCategory ? "Ubah kategori" : "Kategori baru"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -75,7 +70,7 @@ export function CategoryFormModal({
             htmlFor={`${formId}-type`}
             className="mb-1.5 block text-sm font-medium text-[var(--text)]"
           >
-            Category type
+            Jenis kategori
           </label>
           <select
             id={`${formId}-type`}
@@ -84,8 +79,8 @@ export function CategoryFormModal({
             onChange={(e) => setType(e.target.value as FinanceCategoryTypeValue)}
             className={INPUT_CLASS}
           >
-            <option value="EXPENSE">Expense</option>
-            <option value="INCOME">Income</option>
+            <option value="EXPENSE">Pengeluaran</option>
+            <option value="INCOME">Pemasukan</option>
           </select>
         </div>
 
@@ -94,7 +89,7 @@ export function CategoryFormModal({
             htmlFor={`${formId}-name`}
             className="mb-1.5 block text-sm font-medium text-[var(--text)]"
           >
-            Category name
+            Nama kategori
           </label>
           <input
             id={`${formId}-name`}
@@ -104,44 +99,18 @@ export function CategoryFormModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={
-              type === "EXPENSE" ? "e.g. Listrik & Tagihan" : "e.g. Gaji"
+              type === "EXPENSE" ? "mis. Listrik & Tagihan" : "mis. Gaji"
             }
             className={INPUT_CLASS}
           />
         </div>
 
-        {type === "EXPENSE" && (
-          <label
-            htmlFor={`${formId}-essential`}
-            className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--ground)] p-3 text-sm text-[var(--text)]"
-          >
-            <input
-              id={`${formId}-essential`}
-              type="checkbox"
-              checked={isEssential}
-              onChange={(e) => setIsEssential(e.target.checked)}
-              aria-describedby={`${formId}-essential-help`}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--text)]"
-            />
-            <span>
-              <span className="font-medium">Essential survival category</span>
-              <span
-                id={`${formId}-essential-help`}
-                className="mt-0.5 block text-xs text-[var(--muted)]"
-              >
-                Used by Life-Time to distinguish basic needs from non-essential
-                spending and measure actual 30-day burn rate.
-              </span>
-            </span>
-          </label>
-        )}
-
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            Batal
           </Button>
           <Button type="submit" disabled={isPending}>
-            {initialCategory ? "Save changes" : "Create category"}
+            {initialCategory ? "Simpan" : "Buat kategori"}
           </Button>
         </div>
       </form>

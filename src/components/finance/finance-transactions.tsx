@@ -10,6 +10,7 @@ import type {
   FinanceTransactionsPageDTO,
 } from "@/lib/cached-queries";
 import type { TransactionTypeValue } from "@/lib/finance-schemas";
+import { formatMonthYearId } from "@/lib/ui-labels";
 import { deleteTransactionAction } from "@/actions/finance-actions";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ export function FinanceTransactions({
       }
   >({ open: false });
   const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
-    useAsyncAction("Failed to delete transaction.");
+    useAsyncAction("Gagal menghapus transaksi.");
 
   const shiftMonth = (delta: number) => {
     const anchor = parseISO(`${currentMonth}-01`);
@@ -119,7 +120,7 @@ export function FinanceTransactions({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
-            Transactions
+            Transaksi
           </h1>
           <p className="num mt-0.5 text-xs text-[var(--muted)]">
             {isCustomRange
@@ -135,13 +136,13 @@ export function FinanceTransactions({
               href={`/finance/transactions?month=${currentMonth}`}
               className="inline-flex h-9 items-center rounded-full border border-[var(--control)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
             >
-              Month
+              Bulan ini
             </Link>
           ) : (
             <PeriodStepper
-              label={format(parseISO(`${currentMonth}-01`), "MMM yyyy")}
-              prevLabel="Previous month"
-              nextLabel="Next month"
+              label={formatMonthYearId(currentMonth)}
+              prevLabel="Bulan sebelumnya"
+              nextLabel="Bulan berikutnya"
               onPrev={() => shiftMonth(-1)}
               onNext={() => shiftMonth(1)}
             />
@@ -154,7 +155,7 @@ export function FinanceTransactions({
             aria-label="Transfer"
             title={
               !canTransfer
-                ? "Need at least 1 active wallet"
+                ? "Minimal perlu 1 dompet aktif"
                 : "Transfer"
             }
             onClick={() =>
@@ -171,18 +172,18 @@ export function FinanceTransactions({
             }
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
-            <span>Record</span>
+            <span>Catat</span>
           </Button>
         </div>
       </div>
 
       {data.wallets.length === 0 && (
         <div className="rounded-xl border border-dashed border-[var(--control)] px-4 py-3 text-sm text-[var(--muted)]">
-          Create a wallet on{" "}
+          Buat dompet di{" "}
           <Link href="/finance/wallets" className="text-[var(--text)] underline">
-            Wallets
+            Dompet
           </Link>{" "}
-          to track balances, or link a person on an expense to record a debt.
+          untuk melacak saldo, atau kaitkan nama orang pada pengeluaran untuk mencatat utang.
         </div>
       )}
 
@@ -196,21 +197,21 @@ export function FinanceTransactions({
               className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--faint)]"
             />
             <label htmlFor={`${filterId}-search`} className="sr-only">
-              Search transactions
+              Cari transaksi
             </label>
             <input
               id={`${filterId}-search`}
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search..."
+              placeholder="Cari..."
               className={`w-full pl-8 ${INPUT_SM_CLASS} text-xs sm:text-sm`}
             />
           </div>
 
           <div className="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:gap-2">
             <label htmlFor={`${filterId}-type`} className="sr-only">
-              Filter by type
+              Filter jenis transaksi
             </label>
             <select
               id={`${filterId}-type`}
@@ -218,14 +219,14 @@ export function FinanceTransactions({
               onChange={(e) => setTypeFilter(e.target.value)}
               className={`min-w-0 ${INPUT_SM_CLASS} text-xs sm:text-sm`}
             >
-              <option value="ALL">Type</option>
-              <option value="EXPENSE">Expense</option>
-              <option value="INCOME">Income</option>
+              <option value="ALL">Jenis</option>
+              <option value="EXPENSE">Keluar</option>
+              <option value="INCOME">Masuk</option>
               <option value="TRANSFER">Transfer</option>
             </select>
 
             <label htmlFor={`${filterId}-wallet`} className="sr-only">
-              Filter by wallet
+              Filter dompet
             </label>
             <select
               id={`${filterId}-wallet`}
@@ -233,7 +234,7 @@ export function FinanceTransactions({
               onChange={(e) => setWalletFilter(e.target.value)}
               className={`min-w-0 ${INPUT_SM_CLASS} text-xs sm:text-sm`}
             >
-              <option value="">Wallet</option>
+              <option value="">Dompet</option>
               {data.wallets.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name}
@@ -242,7 +243,7 @@ export function FinanceTransactions({
             </select>
 
             <label htmlFor={`${filterId}-category`} className="sr-only">
-              Filter by category
+              Filter kategori
             </label>
             <select
               id={`${filterId}-category`}
@@ -250,7 +251,7 @@ export function FinanceTransactions({
               onChange={(e) => setCategoryFilter(e.target.value)}
               className={`min-w-0 ${INPUT_SM_CLASS} text-xs sm:text-sm`}
             >
-              <option value="">Category</option>
+              <option value="">Kategori</option>
               {data.categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -270,14 +271,14 @@ export function FinanceTransactions({
                   : "border-[var(--control)] bg-[var(--ground)] text-[var(--muted)] hover:text-[var(--text)]"
               }`}
             >
-              Auto-cover ({autoTransferCount})
+              Tutup otomatis ({autoTransferCount})
             </button>
           )}
         </div>
       </search>
 
       {groupedByDate.length === 0 ? (
-        <EmptyState icon={Receipt} message="No matching transactions." />
+        <EmptyState icon={Receipt} message="Tidak ada transaksi yang cocok." />
       ) : (
         <div className="space-y-3.5">
           {groupedByDate.map(([dateStr, items]) => (
@@ -290,12 +291,11 @@ export function FinanceTransactions({
                   <TransactionRow
                     key={tx.id}
                     tx={tx}
-                    lifetime={data.lifetime}
                     variant="ledger"
                     actions={
                       <div className="flex items-center gap-1">
                         <RowEditButton
-                          label={`Edit ${tx.title}`}
+                          label={`Ubah ${tx.title}`}
                           onClick={() =>
                             setModalState({
                               open: true,
@@ -311,7 +311,7 @@ export function FinanceTransactions({
                           onConfirm={() =>
                             runAction(() => deleteTransactionAction(tx.id))
                           }
-                          label={`Delete ${tx.title}`}
+                          label={`Hapus ${tx.title}`}
                         />
                       </div>
                     }
@@ -331,7 +331,6 @@ export function FinanceTransactions({
           wallets={data.wallets}
           categories={data.categories}
           debtParties={data.debtParties}
-          lifetime={data.lifetime}
           onClose={() => setModalState({ open: false })}
         />
       )}

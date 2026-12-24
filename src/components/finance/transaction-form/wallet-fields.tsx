@@ -54,11 +54,11 @@ export function WalletFields({
       {hideSourceWallet ? (
         type === "EXPENSE" ? (
           <p className="rounded-lg border border-dashed border-[var(--control)] bg-[var(--ground)] px-3 py-2.5 text-xs text-[var(--muted)]">
-            Paid using{" "}
+            Dibayar memakai uang{" "}
             <span className="font-medium text-[var(--text)]">
-              {selectedDebtPartyName || "this person"}
+              {selectedDebtPartyName || "orang ini"}
             </span>
-            &apos;s money. No wallet balance will be deducted.
+            . Saldo dompet tidak berkurang.
           </p>
         ) : null
       ) : (
@@ -68,10 +68,10 @@ export function WalletFields({
             className="mb-1.5 block text-sm font-medium text-[var(--text)]"
           >
             {type === "TRANSFER"
-              ? "From wallet"
+              ? "Dari dompet"
               : type === "INCOME"
-                ? "Destination wallet"
-                : "Wallet"}
+                ? "Dompet tujuan"
+                : "Dompet"}
           </label>
           <select
             id={`${formId}-wallet`}
@@ -97,14 +97,14 @@ export function WalletFields({
                   }
                 >
                   {w.name}
-                  {w.isLocked ? " (Locked)" : ""}
+                  {w.isLocked ? " (Terkunci)" : ""}
                 </option>
               );
             })}
           </select>
           {initialTx?.walletDeleted && (
             <span className="mt-1 block text-xs text-[var(--warning)]">
-              Original wallet &quot;{initialTx.walletName}&quot; was deleted.
+              Dompet asal &quot;{initialTx.walletName}&quot; sudah dihapus.
             </span>
           )}
           {sourceWallet && (
@@ -116,7 +116,7 @@ export function WalletFields({
                   : "text-[var(--muted)]"
               }`}
             >
-              Available: {formatRupiah(Math.max(0, effectiveAvailable))}
+              Tersedia: {formatRupiah(Math.max(0, effectiveAvailable))}
             </span>
           )}
         </div>
@@ -128,17 +128,17 @@ export function WalletFields({
             htmlFor={`${formId}-target`}
             className="mb-1.5 block text-sm font-medium text-[var(--text)]"
           >
-            To wallet
+            Ke dompet
           </label>
           {!hideSourceWallet && wallets.length < 2 ? (
             <div className="rounded-lg border border-dashed border-[var(--control)] px-3 py-2 text-xs text-[var(--muted)]">
-              Need at least 2 active wallets.{" "}
+              Perlu minimal 2 dompet aktif.{" "}
               <Link
                 href="/finance/wallets"
                 onClick={onCloseModal}
                 className="text-[var(--text)] underline"
               >
-                Manage wallets
+                Kelola dompet
               </Link>
             </div>
           ) : (
@@ -153,14 +153,14 @@ export function WalletFields({
               {targetWalletCandidates.map((w) => (
                 <option key={w.id} value={w.id} className={OPTION_CLASS}>
                   {w.name}
-                  {w.isLocked ? " (Locked)" : ""}
+                  {w.isLocked ? " (Terkunci)" : ""}
                 </option>
               ))}
             </select>
           )}
           {hideSourceWallet && (
             <span className="mt-1 block text-xs text-[var(--muted)]">
-              From {selectedDebtPartyName || "this person"} (adds to your debt)
+              Dari {selectedDebtPartyName || "orang ini"} (menambah utang Anda)
             </span>
           )}
         </div>
@@ -168,11 +168,11 @@ export function WalletFields({
 
       {type === "TRANSFER" && hideTargetWallet && (
         <p className="mt-2.5 rounded-lg border border-dashed border-[var(--control)] bg-[var(--ground)] px-3 py-2 text-xs text-[var(--muted)]">
-          Paid to{" "}
+          Dibayar ke{" "}
           <span className="font-medium text-[var(--text)]">
-            {selectedDebtPartyName || "this person"}
+            {selectedDebtPartyName || "orang ini"}
           </span>{" "}
-          to reduce your debt.
+          untuk mengurangi utang Anda.
         </p>
       )}
     </div>

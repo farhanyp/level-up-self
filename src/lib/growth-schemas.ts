@@ -10,8 +10,8 @@ export const createGrowthMetricSchema = z
     unit: z.string().trim().min(1).max(24),
     description: z.string().trim().max(400).optional(),
     direction: z.enum(["UP", "DOWN"]).default("UP"),
-    startValue: optionalDecimalStringSchema("Start value"),
-    targetValue: optionalDecimalStringSchema("Target value"),
+    startValue: optionalDecimalStringSchema("Nilai awal"),
+    targetValue: optionalDecimalStringSchema("Nilai target"),
     linkedQuestId: z.string().trim().min(1).nullable().optional(),
     autoLogFocus: z.boolean().default(false),
   })
@@ -20,7 +20,7 @@ export const createGrowthMetricSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["autoLogFocus"],
-        message: "Auto-log focus minutes requires a linked routine quest.",
+        message: "Catat otomatis menit fokus memerlukan tugas rutinitas yang ditautkan.",
       });
     }
   });
@@ -32,8 +32,8 @@ export const updateGrowthMetricSchema = z
     unit: z.string().trim().min(1).max(24),
     description: z.string().trim().max(400).optional(),
     direction: z.enum(["UP", "DOWN"]).default("UP"),
-    startValue: optionalDecimalStringSchema("Start value"),
-    targetValue: optionalDecimalStringSchema("Target value"),
+    startValue: optionalDecimalStringSchema("Nilai awal"),
+    targetValue: optionalDecimalStringSchema("Nilai target"),
     linkedQuestId: z.string().trim().min(1).nullable().optional(),
     autoLogFocus: z.boolean().default(false),
   })
@@ -42,14 +42,14 @@ export const updateGrowthMetricSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["autoLogFocus"],
-        message: "Auto-log focus minutes requires a linked routine quest.",
+        message: "Catat otomatis menit fokus memerlukan tugas rutinitas yang ditautkan.",
       });
     }
   });
 
 export const logGrowthEntrySchema = z.object({
   metricId: z.string().min(1),
-  value: decimalStringSchema("Value"),
+  value: decimalStringSchema("Nilai"),
   activeDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)

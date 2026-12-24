@@ -39,7 +39,6 @@ export async function createFinanceCategory(
       userId,
       name: data.name,
       type: data.type,
-      isEssential: data.type === "EXPENSE" ? data.isEssential : false,
     });
   } catch (err) {
     handleCategoryUniqueError(err, data.name);
@@ -59,7 +58,6 @@ export async function updateFinanceCategory(
         {
           name: data.name,
           type: data.type,
-          isEssential: data.type === "EXPENSE" ? data.isEssential : false,
         },
         tx
       );
@@ -126,7 +124,6 @@ export async function getFinanceCategoriesData(
       id: c.id,
       name: c.name,
       type: c.type as FinanceCategoryTypeValue,
-      isEssential: c.isEssential,
       isArchived: c.isArchived,
       sortOrder: c.sortOrder,
       transactionCount: c._count.transactions,

@@ -50,7 +50,7 @@ export function PwaRegister() {
   return (
     <div className="sticky top-0 z-50 flex items-center justify-center gap-2 border-b border-[var(--border)] bg-[var(--pill-warning-bg)] px-4 py-2 text-xs font-medium text-[var(--pill-warning-ink)]">
       <WifiOff className="h-3.5 w-3.5" />
-      <span>Offline — reconnect to sync quest changes with server.</span>
+      <span>Sedang offline — hubungkan internet untuk menyinkronkan data.</span>
     </div>
   );
 }

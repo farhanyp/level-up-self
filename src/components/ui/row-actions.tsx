@@ -70,7 +70,7 @@ export function RowRestoreButton({
       className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--control)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)] disabled:opacity-50"
     >
       <RotateCcw className="h-3.5 w-3.5" />
-      <span>Restore</span>
+      <span>Pulihkan</span>
     </button>
   );
 }
@@ -102,7 +102,7 @@ export function ConfirmDeleteButton({
           size === "sm" ? "h-6 px-2" : "h-7 px-2.5"
         } rounded-full bg-[var(--pill-negative-bg)] text-xs font-medium text-[var(--pill-negative-ink)] disabled:opacity-50`}
       >
-        Confirm
+        Yakin
       </button>
     );
   }

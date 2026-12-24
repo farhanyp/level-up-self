@@ -135,7 +135,6 @@ export function updateFinanceCategoryRecord(
   data: {
     name?: string;
     type?: FinanceCategoryType;
-    isEssential?: boolean;
     isArchived?: boolean;
   },
   db: DbClient = prisma
@@ -169,7 +168,7 @@ export function deleteFinanceCategoryRecord(
 const txInclude = {
   wallet: { select: { id: true, name: true } },
   targetWallet: { select: { id: true, name: true } },
-  category: { select: { id: true, name: true, isEssential: true } },
+  category: { select: { id: true, name: true } },
   coverTransfers: {
     include: { wallet: { select: { id: true, name: true } } },
     orderBy: { createdAt: "asc" as const },

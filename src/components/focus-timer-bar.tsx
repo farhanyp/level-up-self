@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { FOCUS_SOUND_STORAGE_KEY, useWs } from "./ws-provider";
 
 const PRESETS = [5, 15, 25, 45, 60];
-const QUICK_LABELS = ["Pendinginan", "Reset", "Deep work"];
+const QUICK_LABELS = ["Pendinginan", "Reset niat", "Fokus dalam"];
 
 export interface FocusQuestOption {
   id: string;
@@ -112,7 +112,7 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
 
   return (
     <section
-      aria-label="Focus timer"
+      aria-label="Timer fokus"
       className="space-y-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-5 sm:py-3.5"
     >
       <div className="flex items-center justify-between gap-2">
@@ -142,14 +142,14 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
           ) : (
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-[var(--text)]">
-                Focus
+                Fokus
               </span>
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   connected ? "bg-[var(--accent)]" : "bg-[var(--warning)]"
                 }`}
-                aria-label={connected ? "Live" : "Reconnecting"}
-                title={connected ? "Live" : "Reconnecting"}
+                aria-label={connected ? "Terhubung" : "Menghubungkan ulang"}
+                title={connected ? "Terhubung" : "Menghubungkan ulang"}
               />
             </div>
           )}
@@ -159,8 +159,8 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
           <button
             type="button"
             onClick={toggleSound}
-            aria-label={soundEnabled ? "Mute tick sound" : "Enable tick sound"}
-            title={soundEnabled ? "Tick on" : "Muted"}
+            aria-label={soundEnabled ? "Bisukan bunyi detak" : "Nyalakan bunyi detak"}
+            title={soundEnabled ? "Detak aktif" : "Bisu"}
             className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors sm:px-3 ${
               soundEnabled
                 ? "border-[var(--control)] text-[var(--text)] hover:bg-[var(--raised)]"
@@ -173,7 +173,7 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
               <VolumeX aria-hidden="true" className="h-3.5 w-3.5" />
             )}
             <span className="hidden sm:inline">
-              {soundEnabled ? "Tick" : "Muted"}
+              {soundEnabled ? "Detak" : "Bisu"}
             </span>
           </button>
 
@@ -184,12 +184,12 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
               onClick={() => cancelFocus(activeFocus.id)}
             >
               <Square aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
-              <span>Stop</span>
+              <span>Berhenti</span>
             </Button>
           ) : (
             <Button type="button" disabled={!connected} onClick={handleStart}>
               <Play aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
-              <span>Start</span>
+              <span>Mulai</span>
             </Button>
           )}
         </div>
@@ -203,8 +203,8 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
               value={sessionLabel}
               onChange={(e) => setSessionLabel(e.target.value)}
               maxLength={80}
-              placeholder="Intention..."
-              aria-label="Focus session name or intention"
+              placeholder="Niat / kegiatan..."
+              aria-label="Nama atau niat sesi fokus"
               className="h-8 min-w-0 flex-1 rounded-full border border-[var(--control)] bg-[var(--ground)] px-3 text-xs text-[var(--text)] placeholder:text-[var(--faint)] outline-none focus:border-[var(--text)] sm:max-w-44"
             />
             <div className="flex items-center gap-0.5">
@@ -231,12 +231,12 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
           <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
             {quests.length > 0 && (
               <select
-                aria-label="Link focus session to quest"
+                aria-label="Tautkan sesi fokus ke tugas"
                 value={selectedQuestId}
                 onChange={(e) => setSelectedQuestId(e.target.value)}
                 className="h-8 max-w-36 rounded-full border border-[var(--control)] bg-[var(--ground)] px-2.5 text-xs text-[var(--text)] outline-none focus:border-[var(--text)]"
               >
-                <option value="">Free focus</option>
+                <option value="">Fokus bebas</option>
                 {quests.map((q) => (
                   <option key={q.id} value={q.id}>
                     {q.title}
@@ -265,7 +265,7 @@ export function FocusTimerBar({ quests }: { quests: FocusQuestOption[] }) {
                 inputMode="numeric"
                 value={customInput}
                 onChange={(e) => handleCustomChange(e.target.value)}
-                aria-label="Custom focus minutes"
+                aria-label="Durasi fokus kustom (menit)"
                 className="num ml-1 h-8 w-12 rounded-full border border-[var(--control)] bg-[var(--ground)] px-2 text-center text-xs text-[var(--text)] outline-none focus:border-[var(--text)]"
               />
             </div>

@@ -43,7 +43,6 @@ export interface FinanceCategoryDTO {
   id: string;
   name: string;
   type: FinanceCategoryTypeValue;
-  isEssential: boolean;
   isArchived: boolean;
   sortOrder: number;
   transactionCount: number;
@@ -79,7 +78,6 @@ export interface FinanceTransactionDTO {
   targetWalletDeleted: boolean;
   categoryId: string | null;
   categoryName: string | null;
-  categoryIsEssential: boolean;
   categoryDeleted: boolean;
   linkedExpenseId: string | null;
   coverTransfer: CoverTransferDTO | null;
@@ -323,12 +321,12 @@ export function toTransactionDTO(
   const walletName =
     row.wallet?.name ??
     (isDebtSource
-      ? `Debt: ${row.debtEntry!.party.name}`
-      : row.walletNameSnapshot ?? "Deleted wallet");
+      ? `Utang: ${row.debtEntry!.party.name}`
+      : row.walletNameSnapshot ?? "Dompet dihapus");
   const targetWalletName =
     row.targetWallet?.name ??
     (isDebtTarget
-      ? `Debt: ${row.debtEntry!.party.name}`
+      ? `Utang: ${row.debtEntry!.party.name}`
       : row.targetWalletNameSnapshot ?? null);
   const categoryName =
     row.category?.name ?? row.categoryNameSnapshot ?? null;
@@ -341,7 +339,7 @@ export function toTransactionDTO(
         fromWalletName:
           coverRow.wallet?.name ??
           coverRow.walletNameSnapshot ??
-          "Deleted wallet",
+          "Dompet dihapus",
         fromWalletDeleted: !coverRow.wallet,
         amount: Number(coverRow.amount),
         feeAmount: Number(coverRow.feeAmount),
@@ -376,7 +374,6 @@ export function toTransactionDTO(
     ),
     categoryId: row.categoryId,
     categoryName,
-    categoryIsEssential: Boolean(row.category?.isEssential),
     categoryDeleted: Boolean(
       row.type !== "TRANSFER" && !row.category && categoryName
     ),

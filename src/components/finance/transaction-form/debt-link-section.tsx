@@ -57,7 +57,7 @@ export function DebtLinkSection({
           htmlFor={`${formId}-debt-party`}
           className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
         >
-          Link to person / debt (optional)
+          Hubungkan ke orang / utang (opsional)
         </label>
         <select
           id={`${formId}-debt-party`}
@@ -74,7 +74,7 @@ export function DebtLinkSection({
           className={INPUT_CLASS}
         >
           <option value="" className={OPTION_CLASS}>
-            None (use my wallet)
+            Tidak ada (pakai dompet saya)
           </option>
           {debtParties.map((p) => (
             <option key={p.id} value={p.id} className={OPTION_CLASS}>
@@ -88,7 +88,7 @@ export function DebtLinkSection({
               </option>
             )}
           <option value="__new__" className={OPTION_CLASS}>
-            + Add new person...
+            + Tambah orang baru...
           </option>
         </select>
       </div>
@@ -97,7 +97,7 @@ export function DebtLinkSection({
         <div className="space-y-2.5">
           <fieldset className="space-y-1.5">
             <legend className="text-xs font-medium text-[var(--muted)]">
-              Debt effect
+              Dampak ke utang
             </legend>
             <div className="grid grid-cols-2 gap-2">
               {DEBT_ENTRY_KINDS.map((k) => (
@@ -120,7 +120,7 @@ export function DebtLinkSection({
                     className="accent-[var(--text)]"
                   />
                   <span>
-                    {k === "ADD" ? "Add to my debt (+)" : "Pay off debt (-)"}
+                    {k === "ADD" ? "Tambah utang (+)" : "Bayar utang (-)"}
                   </span>
                 </label>
               ))}
@@ -140,7 +140,7 @@ export function DebtLinkSection({
                   htmlFor={`${formId}-debt-new`}
                   className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
                 >
-                  Person / entity name
+                  Nama orang / pihak
                 </label>
                 <input
                   id={`${formId}-debt-new`}
@@ -153,7 +153,7 @@ export function DebtLinkSection({
                     onNewDebtPartyNameChange(e.target.value);
                     onClearError();
                   }}
-                  placeholder="e.g. Budi"
+                  placeholder="cth. Budi"
                   className={INPUT_CLASS}
                 />
               </div>
@@ -163,7 +163,7 @@ export function DebtLinkSection({
                 htmlFor={`${formId}-debt-amount`}
                 className="mb-1.5 block text-xs font-medium text-[var(--muted)]"
               >
-                Debt amount (blank = full amount)
+                Nominal utang (kosong = seluruhnya)
               </label>
               <RupiahInput
                 id={`${formId}-debt-amount`}
@@ -182,9 +182,9 @@ export function DebtLinkSection({
           >
             {selectedDebtPartyName
               ? debtKind === "REPAY"
-                ? `Reduces my debt to ${selectedDebtPartyName} by ${formatRupiah(effectiveDebtAmount)}.`
-                : `Adds ${formatRupiah(effectiveDebtAmount)} to my debt to ${selectedDebtPartyName}.`
-              : "Enter a name to link this transaction."}
+                ? `Mengurangi utang ke ${selectedDebtPartyName} sebesar ${formatRupiah(effectiveDebtAmount)}.`
+                : `Menambah utang ke ${selectedDebtPartyName} sebesar ${formatRupiah(effectiveDebtAmount)}.`
+              : "Isi nama untuk menghubungkan transaksi ini."}
           </p>
         </div>
       )}

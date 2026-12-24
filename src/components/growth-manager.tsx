@@ -29,8 +29,8 @@ import {
 type GrowthTab = "ACTIVE" | "ARCHIVED";
 
 const TABS: TabOption<GrowthTab>[] = [
-  { key: "ACTIVE", label: "Active" },
-  { key: "ARCHIVED", label: "Archived" },
+  { key: "ACTIVE", label: "Aktif" },
+  { key: "ARCHIVED", label: "Arsip" },
 ];
 
 export function GrowthManager({
@@ -54,12 +54,12 @@ export function GrowthManager({
     GrowthMetricDTO | null | undefined
   >(undefined);
   const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
-    useAsyncAction("Action failed.");
+    useAsyncAction("Gagal menjalankan aksi.");
 
   const archivedCount = initialMetrics.filter((m) => m.isArchived).length;
   const tabsWithCounts: TabOption<GrowthTab>[] = TABS.map((t) =>
     t.key === "ARCHIVED" && archivedCount > 0
-      ? { ...t, label: `Archived (${archivedCount})` }
+      ? { ...t, label: `Arsip (${archivedCount})` }
       : t
   );
 
@@ -71,11 +71,11 @@ export function GrowthManager({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <p className="num text-xs text-[var(--muted)]">
-          {initialMetrics.length - archivedCount} active · {archivedCount} archived
+          {initialMetrics.length - archivedCount} aktif · {archivedCount} arsip
         </p>
         <Button type="button" onClick={() => setModalMetric(null)}>
           <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>New metric</span>
+          <span>Target baru</span>
         </Button>
       </div>
 
@@ -88,15 +88,15 @@ export function GrowthManager({
           setTab(next);
           setConfirmDeleteId(null);
         }}
-        ariaLabel="Growth metric filter"
+        ariaLabel="Filter target progres"
       />
 
       {filtered.length === 0 ? (
         <EmptyState
           message={
             tab === "ARCHIVED"
-              ? "No archived growth metrics."
-              : "No growth metrics created yet."
+              ? "Belum ada target progres di arsip."
+              : "Belum ada target progres."
           }
         />
       ) : (
@@ -129,44 +129,44 @@ export function GrowthManager({
                   {m.targetValue !== null
                     ? `Target ${formatMetricValue(m.targetValue, m.unit)}`
                     : m.direction === "UP"
-                      ? "Higher better"
-                      : "Lower better"}
+                      ? "Naik lebih baik"
+                      : "Turun lebih baik"}
                   {m.linkedQuestTitle && ` · ${m.linkedQuestTitle}`}
                   {m.logCount !== undefined && m.logCount > 0
-                    ? ` · ${m.logCount} logs`
+                    ? ` · ${m.logCount} catatan`
                     : ""}
                 </p>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
                 {m.autoLogFocus && (
-                  <StatusPill tone="positive">Auto focus</StatusPill>
+                  <StatusPill tone="positive">Fokus otomatis</StatusPill>
                 )}
                 <StatusPill tone="neutral">{m.unit}</StatusPill>
 
                 {m.isArchived ? (
                   <RowRestoreButton
-                    label={`Restore ${m.title}`}
+                    label={`Pulihkan ${m.title}`}
                     disabled={isPending}
                     onClick={() =>
                       runAction(() => restoreGrowthMetricAction(m.id), {
-                        errorMessage: "Failed to restore metric.",
+                        errorMessage: "Gagal memulihkan target.",
                       })
                     }
                   />
                 ) : (
                   <>
                     <RowEditButton
-                      label={`Edit ${m.title}`}
+                      label={`Ubah ${m.title}`}
                       onClick={() => setModalMetric(m)}
                     />
                     <RowArchiveButton
-                      label={`Archive ${m.title}`}
-                      title="Archive metric"
+                      label={`Arsipkan ${m.title}`}
+                      title="Arsipkan target"
                       disabled={isPending}
                       onClick={() =>
                         runAction(() => archiveGrowthMetricAction(m.id), {
-                          errorMessage: "Failed to archive metric.",
+                          errorMessage: "Gagal mengarsipkan target.",
                         })
                       }
                     />
@@ -179,11 +179,11 @@ export function GrowthManager({
                   onRequestConfirm={() => setConfirmDeleteId(m.id)}
                   onConfirm={() =>
                     runAction(() => deleteGrowthMetricAction(m.id), {
-                      errorMessage: "Failed to delete metric.",
+                      errorMessage: "Gagal menghapus target.",
                     })
                   }
-                  label={`Delete ${m.title}`}
-                  title="Delete metric (logged entries are kept)"
+                  label={`Hapus ${m.title}`}
+                  title="Hapus target (riwayat catatan tetap tersimpan)"
                 />
               </div>
             </li>
@@ -195,7 +195,7 @@ export function GrowthManager({
         <details className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)]">
             <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
-            Preserved logs from deleted metrics ({preservedLogs.length})
+            Riwayat dari target yang dihapus ({preservedLogs.length})
           </summary>
           <ul className="mt-2 divide-y divide-[var(--rule)] text-xs">
             {preservedLogs.map((l) => (
@@ -206,7 +206,7 @@ export function GrowthManager({
                 <div className="min-w-0">
                   <span className="text-[var(--text)]">
                     {l.metricTitle}{" "}
-                    <span className="text-[var(--faint)]">(deleted)</span>
+                    <span className="text-[var(--faint)]">(dihapus)</span>
                   </span>
                   {l.note && (
                     <span className="ml-2 text-[var(--faint)]">· {l.note}</span>

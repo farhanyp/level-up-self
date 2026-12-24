@@ -6,7 +6,7 @@ import type {
   PeriodRateSummary,
   QuestConsistencyItem,
 } from "@/lib/analytics";
-import { formatFocusMinutes } from "@/lib/formatters";
+import { formatFocusMinutesId } from "@/lib/ui-labels";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill } from "@/components/ui/status-pill";
 
@@ -29,9 +29,9 @@ export function heatClass(point: DailyCompletionPoint): string {
 }
 
 export function heatTitle(p: DailyCompletionPoint): string {
-  if (p.isRestDay) return `${p.date}: Rest day`;
-  if (p.rate === null) return `${p.date}: No quests scheduled`;
-  return `${p.date}: ${p.completedCount}/${p.dueCount} (${p.rate}%) · ${p.missedCount} missed · ${p.focusMinutes}m focus`;
+  if (p.isRestDay) return `${p.date}: Hari istirahat`;
+  if (p.rate === null) return `${p.date}: Tidak ada tugas terjadwal`;
+  return `${p.date}: ${p.completedCount}/${p.dueCount} (${p.rate}%) · ${p.missedCount} terlewat · ${p.focusMinutes} mnt fokus`;
 }
 
 export function PeriodDelta({
@@ -42,7 +42,9 @@ export function PeriodDelta({
   previous: PeriodRateSummary;
 }) {
   if (current.avgDailyRate === null || previous.avgDailyRate === null) {
-    return <div className="num text-xs text-[var(--faint)]">— vs last week</div>;
+    return (
+      <div className="num text-xs text-[var(--faint)]">— dibanding minggu lalu</div>
+    );
   }
   const diff = current.avgDailyRate - previous.avgDailyRate;
   const tone =
@@ -55,7 +57,7 @@ export function PeriodDelta({
   return (
     <div className={`num text-xs ${tone}`}>
       {sign}
-      {Math.abs(diff)}% vs last week
+      {Math.abs(diff)}% dari minggu lalu
     </div>
   );
 }
@@ -76,8 +78,8 @@ export function PeriodRateHeader({
           {title}
         </h2>
         <p className="num mt-0.5 text-xs text-[var(--muted)] sm:text-sm">
-          {summary.completed}/{summary.due} · {summary.missed} missed ·{" "}
-          {formatFocusMinutes(summary.focusMin)}
+          {summary.completed}/{summary.due} · {summary.missed} terlewat ·{" "}
+          {formatFocusMinutesId(summary.focusMin)}
         </p>
       </div>
       <div className="text-right">
@@ -101,10 +103,10 @@ export function QuestConsistencyList({
     <div className="border-t border-[var(--border)] pt-3.5">
       <div className="mb-2.5 flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-medium text-[var(--text)]">{label}</h3>
-        <span className="text-xs text-[var(--faint)]">Weakest first</span>
+        <span className="text-xs text-[var(--faint)]">Terendah di atas</span>
       </div>
       {items.length === 0 ? (
-        <EmptyState message="No scheduled routine quests in this view." />
+        <EmptyState message="Tidak ada tugas terjadwal di tampilan ini." />
       ) : (
         <ul className="divide-y divide-[var(--rule)]">
           {items.map((item) => {
@@ -133,11 +135,11 @@ export function QuestConsistencyList({
 
                 <div className="num flex shrink-0 items-center gap-3 text-xs">
                   <span className="text-[var(--muted)]">
-                    {item.completedDays}/{item.dueDays}d
+                    {item.completedDays}/{item.dueDays} hr
                   </span>
                   {item.focusMinutes > 0 && (
                     <span className="text-[var(--faint)]">
-                      {formatFocusMinutes(item.focusMinutes)}
+                      {formatFocusMinutesId(item.focusMinutes)}
                     </span>
                   )}
                   <span className="w-10 text-right font-medium text-[var(--text)]">
@@ -164,7 +166,7 @@ export function FlexibleList({
     <div className="border-t border-[var(--border)] pt-4">
       <h3 className="mb-3 text-sm font-medium text-[var(--text)]">{title}</h3>
       {items.length === 0 ? (
-        <EmptyState message={`No ${title.toLowerCase()} configured.`} />
+        <EmptyState message={`Belum ada ${title.toLowerCase()}.`} />
       ) : (
         <ul className="divide-y divide-[var(--rule)]">
           {items.map((q) => (

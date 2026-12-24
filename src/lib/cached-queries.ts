@@ -21,15 +21,6 @@ import {
   type WalletDTO,
   type WalletPeriodFlowDTO,
 } from "@/services/finance.service";
-import {
-  getFinanceLifetimeData,
-  type FinanceLifetimePageDTO,
-  type LifetimeDebtBreakdownDTO,
-  type LifetimeProfileDTO,
-  type LifetimeSummaryCompactDTO,
-  type LifetimeWalletRowDTO,
-  type SurvivalItemDTO,
-} from "@/services/lifetime.service";
 import { getGrowthMetricsWithStats, type GrowthMetricDTO } from "@/services/growth.service";
 import {
   getManageQuestsData,
@@ -48,20 +39,14 @@ export type {
   FinanceCategoriesPageDTO,
   FinanceCategoryDTO,
   FinanceDebtsPageDTO,
-  FinanceLifetimePageDTO,
   FinanceOverviewDTO,
   FinanceReportsDTO,
   FinanceTransactionDTO,
   FinanceTransactionsPageDTO,
   FinanceWalletsPageDTO,
   GrowthMetricDTO,
-  LifetimeDebtBreakdownDTO,
-  LifetimeProfileDTO,
-  LifetimeSummaryCompactDTO,
-  LifetimeWalletRowDTO,
   QuestDTO,
   SummaryAnalyticsDTO,
-  SurvivalItemDTO,
   TransactionDebtDTO,
   WalletDTO,
   WalletPeriodFlowDTO,
@@ -142,15 +127,6 @@ export async function getCachedFinanceDebts(
   "use cache";
   cacheTag(`finance-${userId}`);
   return getFinanceDebtsData(userId, activeDate);
-}
-
-export async function getCachedFinanceLifetime(
-  userId: string,
-  activeDate: string
-) {
-  "use cache";
-  cacheTag(`finance-${userId}`);
-  return getFinanceLifetimeData(userId, activeDate);
 }
 
 export async function getCachedFinanceReports(

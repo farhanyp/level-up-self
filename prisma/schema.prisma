@@ -55,12 +55,6 @@ enum DebtEntryKind {
   REPAY
 }
 
-enum LifetimeWalletRoleType {
-  ESSENTIAL
-  OPERATIONAL
-  SAVINGS
-}
-
 model User {
   id             String   @id
   name           String
@@ -89,9 +83,6 @@ model User {
   financeTransactions FinanceTransaction[]
   debtParties         DebtParty[]
   debtEntries         DebtEntry[]
-  lifetimeProfile     LifetimeProfile?
-  lifetimeWalletRoles LifetimeWalletRole[]
-  survivalItems       SurvivalItem[]
 
   @@map("users")
 }
@@ -291,7 +282,6 @@ model Wallet {
 
   transactions      FinanceTransaction[] @relation("PrimaryWallet")
   incomingTransfers FinanceTransaction[] @relation("TargetWallet")
-  lifetimeRole      LifetimeWalletRole?
 
   @@index([userId, isArchived, sortOrder])
   @@map("wallets")
@@ -303,14 +293,12 @@ model FinanceCategory {
   user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   name        String
   type        FinanceCategoryType
-  isEssential Boolean             @default(false)
   isArchived  Boolean             @default(false)
   sortOrder   Int                 @default(0)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
 
-  transactions  FinanceTransaction[]
-  survivalItems SurvivalItem[]
+  transactions FinanceTransaction[]
 
   @@unique([userId, type, name])
   @@index([userId, type, isArchived, sortOrder])
@@ -389,49 +377,4 @@ model DebtEntry {
   @@index([userId, partyId, activeDate])
   @@index([userId, activeDate])
   @@map("debt_entries")
-}
-
-model LifetimeProfile {
-  id               String   @id @default(cuid())
-  userId           String   @unique
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  monthlyIncome    BigInt?
-  monthlyWorkHours Int?
-  bigPurchaseDays  Int      @default(3)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-
-  @@map("lifetime_profiles")
-}
-
-model LifetimeWalletRole {
-  id        String                 @id @default(cuid())
-  userId    String
-  user      User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  walletId  String                 @unique
-  wallet    Wallet                 @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  role      LifetimeWalletRoleType
-  createdAt DateTime               @default(now())
-  updatedAt DateTime               @updatedAt
-
-  @@index([userId, role])
-  @@map("lifetime_wallet_roles")
-}
-
-model SurvivalItem {
-  id            String           @id @default(cuid())
-  userId        String
-  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name          String
-  monthlyAmount BigInt
-  categoryId    String?
-  category      FinanceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  lastPaidMonth String?
-  note          String?
-  sortOrder     Int              @default(0)
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
-
-  @@index([userId, sortOrder])
-  @@map("survival_items")
 }

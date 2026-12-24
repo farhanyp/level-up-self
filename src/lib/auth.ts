@@ -20,7 +20,7 @@ export const auth = betterAuth({
           const existingCount = await prisma.user.count();
           if (existingCount > 0) {
             throw new APIError("FORBIDDEN", {
-              message: "Registration is closed (single-owner mode).",
+              message: "Pendaftaran sudah ditutup (mode satu pemilik).",
             });
           }
         },

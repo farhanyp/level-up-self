@@ -11,19 +11,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 # QuestLog — Agent Instructions & Project Guide
 
 ## 1. Project Overview
-**QuestLog** is a **Discipline, Routine, Growth, Personal Finance & Life-Time Tracker** built with the `true-black-flat` dark design system ([doc/DESIGN-SYSTEM.md](doc/DESIGN-SYSTEM.md)).
+**QuestLog** is a **Discipline, Routine, Growth & Personal Finance Tracker** built with the `true-black-flat` dark design system ([doc/DESIGN-SYSTEM.md](doc/DESIGN-SYSTEM.md)).
 - **Core features:**
   - **Discipline & Routine (`/`, `/quests`):** Multi-frequency quests (`DAILY`, `EVERY_N_DAYS`, `WEEKLY`, `MONTHLY`, `YEARLY`) categorized into `BASELINE` vs `DISCIPLINE` (`QuestCategory`), live daily progress, `DAILY CLEAR`, streak calculation, and Rest Day protection.
   - **Growth Metrics:** Numeric metrics (`GrowthMetric`, `GrowthLog`, `GrowthDirection`: `UP` | `DOWN`) with optional `startValue`/`targetValue`, trend stats (`IMPROVING`, `PLATEAU`, `REGRESSING`, `INSUFFICIENT`), optional routine quest linking (`linkedQuestId`), and `autoLogFocus` (auto-increments today's log when a linked Focus Timer session completes).
   - **Analytics Dashboard (`/dashboard`):** Weekly/monthly completion rates (`avgDailyRate` & `aggregateRate`), Discipline-only vs All-routines toggle, 7d/30d routine completion chart (`LINE` / `NORMALIZED` / `VOLUME`), per-routine consistency breakdown, 365-day heatmap, growth trend cards, flexible period status, and recent focus sessions.
   - **Personal Finance Module (`/finance/*`):**
-    - `/finance` (Overview), `/finance/wallets` (Wallets), `/finance/transactions` (Transactions), `/finance/debts` (Debts), `/finance/categories` (Categories), `/finance/reports` (Reports), and `/finance/lifetime` (Life-Time).
+    - `/finance` (Overview), `/finance/wallets` (Wallets), `/finance/transactions` (Transactions), `/finance/debts` (Debts), `/finance/categories` (Categories), and `/finance/reports` (Reports).
     - Dynamic `Wallet` (`CASH`, `BANK`, `E_WALLET`, `BUDGET_ENVELOPE`, `SAVINGS`) with `initialBalance` (may be `0`), Minimum Balance hold (`minBalance`), Lock Wallet (`isLocked`, blocks outflows while allowing inflows), optional `monthlyTarget`, and `includeInTotal`.
-    - Transactions (`FinanceTransaction`: `INCOME` | `EXPENSE` | `TRANSFER`) with dynamic `FinanceCategory` (`INCOME` | `EXPENSE`, optional `isEssential`), optional `feeAmount`, optional atomic **auto-cover transfers** (`linkedExpenseId`, `onDelete: Cascade`), and **non-destructive delete** (`onDelete: SetNull` + `*NameSnapshot` columns preserve history).
+    - Transactions (`FinanceTransaction`: `INCOME` | `EXPENSE` | `TRANSFER`) with dynamic `FinanceCategory` (`INCOME` | `EXPENSE`), optional `feeAmount`, optional atomic **auto-cover transfers** (`linkedExpenseId`, `onDelete: Cascade`), and **non-destructive delete** (`onDelete: SetNull` + `*NameSnapshot` columns preserve history).
     - **Debts (`/finance/debts`):** `DebtParty` & `DebtEntry` (`ADD` | `REPAY`) track **your own debts (payable)** independently of wallet/cashflow totals, optionally linked 1-to-1 to transactions (`transactionId @unique`, `onDelete: Cascade`).
-    - **Life-Time (`/finance/lifetime`, isolated from Discipline/Quests):** `LifetimeProfile`, `LifetimeWalletRole` (`ESSENTIAL` | `OPERATIONAL` | `SAVINGS`), `SurvivalItem`, and `FinanceCategory.isEssential` compute a 2-stage survival runway, cash-first debt impact (`debtDaysCost`), purchase/credit simulator, non-essential reflection, and live time-cost awareness inside `TransactionFormModal`.
   - **Focus Timer & Realtime (`/ws`):** Server-authoritative timer via WebSocket (`server.ts` + `src/lib/ws-hub.ts`), cross-device sync, Web Audio ticks/chimes (`src/lib/focus-audio.ts`), and persistent state across routes via React 19 `<Activity />`.
-  - **PWA & Web Push:** Native `src/app/manifest.ts`, custom `public/sw.js` (cache `questlog-shell-v5`, registered in production only), and VAPID Web Push (`web-push` — focus completion & 2-hours-before-reset reminder).
+  - **PWA & Web Push:** Native `src/app/manifest.ts`, custom `public/sw.js` (cache `questlog-shell-v6`, registered in production only), and VAPID Web Push (`web-push` — focus completion & 2-hours-before-reset reminder).
 - **Explicit boundaries:**
   - **No Coins/Points/Reward Shop.**
   - **Single-Owner (Superadmin) Mode:** No `role`/`permission` tables. Public signup closes automatically once the first user exists unless `ALLOW_PUBLIC_SIGNUP="true"`.
@@ -49,17 +48,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ├── Dockerfile                        # Multi-stage node:24-alpine running `prisma db push && tsx server.ts`
 ├── doc/                              # PRD, schema analysis, and design-system docs
 ├── prisma/
-│   ├── schema.prisma                 # 19 models (4 Better Auth + 7 Discipline/Focus/Push + 8 Finance/Debt/Life-Time)
+│   ├── schema.prisma                 # 16 models (4 Better Auth + 7 Discipline/Focus/Push + 5 Finance/Debt)
 │   └── seed.ts                       # Seeds single superadmin account from .env
 ├── public/
-│   ├── sw.js                         # App shell cache (questlog-shell-v5) + Web Push + notificationclick
+│   ├── sw.js                         # App shell cache (questlog-shell-v6) + Web Push + notificationclick
 │   └── icons/                        # Maskable PWA SVG icons (192x192, 512x512)
 └── src/
     ├── proxy.ts                      # Next.js 16 server-boundary auth guard
     ├── actions/                      # Thin Server Actions (auth via requireUser, Zod, service, updateTag)
     │   ├── finance-actions.ts
     │   ├── growth-actions.ts
-    │   ├── lifetime-actions.ts
     │   └── quest-actions.ts
     ├── app/
     │   ├── manifest.ts               # Web App Manifest
@@ -80,8 +78,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
     │           ├── transactions/page.tsx # Transaction Ledger (/finance/transactions)
     │           ├── debts/page.tsx    # Debt Tracking (/finance/debts)
     │           ├── categories/page.tsx   # Dynamic Categories (/finance/categories)
-    │           ├── reports/page.tsx      # Multi-period Cashflow & Category Reports (/finance/reports)
-    │           └── lifetime/page.tsx     # Survival Runway & Simulator (/finance/lifetime)
+    │           └── reports/page.tsx      # Multi-period Cashflow & Category Reports (/finance/reports)
     ├── components/
     │   ├── ui/                       # Reusable UI primitives & form/action helpers
     │   │   ├── alert-banner.tsx      # Error/success alert banner
@@ -108,19 +105,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
     │   │   ├── debt-party-form-modal.tsx
     │   │   ├── finance-categories.tsx
     │   │   ├── finance-debts.tsx
-    │   │   ├── finance-lifetime.tsx
     │   │   ├── finance-overview.tsx
     │   │   ├── finance-reports.tsx
     │   │   ├── finance-transactions.tsx
     │   │   ├── finance-wallets.tsx
-    │   │   ├── lifetime-simulator.tsx
-    │   │   ├── survival-item-form-modal.tsx
     │   │   ├── transaction-form-modal.tsx
     │   │   ├── transaction-row.tsx   # Shared transaction row for Overview & Ledger
     │   │   ├── wallet-form-modal.tsx
-    │   │   ├── lifetime/
-    │   │   │   ├── needs-and-wallets-tab.tsx
-    │   │   │   └── reflection-settings-tab.tsx
     │   │   └── transaction-form/
     │   │       ├── auto-cover-section.tsx
     │   │       ├── debt-link-section.tsx
@@ -139,7 +130,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
     │   ├── finance.repository.ts
     │   ├── focus.repository.ts
     │   ├── growth.repository.ts
-    │   ├── lifetime.repository.ts
     │   ├── push.repository.ts
     │   ├── quest.repository.ts
     │   ├── summary.repository.ts
@@ -154,7 +144,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
     │   │   └── transaction.service.ts # Transaction CRUD, auto-cover helper, Overview & Reports DTOs
     │   ├── focus.service.ts
     │   ├── growth.service.ts
-    │   ├── lifetime.service.ts
     │   ├── quest.service.ts
     │   └── summary.service.ts
     └── lib/
@@ -169,12 +158,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
         ├── quest-dates.ts (+ .test.ts)
         ├── analytics.ts (+ .test.ts)
         ├── finance-analytics.ts (+ .test.ts)
-        ├── lifetime-analytics.ts (+ .test.ts)
         ├── formatters.ts (+ .test.ts)
         ├── quest-schemas.ts
         ├── growth-schemas.ts
-        ├── finance-schemas.ts        # Includes WALLET_TYPE_LABELS
-        └── lifetime-schemas.ts
+        └── finance-schemas.ts        # Includes WALLET_TYPE_LABELS
 ```
 
 ## 4. Architecture & Coding Rules
@@ -188,13 +175,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - Generated client lives in `src/generated/prisma` (gitignored). Run `npm run db:generate` after cloning or editing `prisma/schema.prisma`.
    - Import DB client only from `@/lib/prisma`.
 4. **Domain, Date & Analytics Invariants:**
-   - Keep `src/lib/quest-dates.ts`, `src/lib/analytics.ts`, `src/lib/finance-analytics.ts`, `src/lib/lifetime-analytics.ts`, and `src/lib/formatters.ts` pure and unit-tested.
+   - Keep `src/lib/quest-dates.ts`, `src/lib/analytics.ts`, `src/lib/finance-analytics.ts`, and `src/lib/formatters.ts` pure and unit-tested.
    - `activeDate` shifts back 1 day when local hour `< dailyResetHour`.
    - Daily Clear & Streak count only due quests on `activeDate`; flexible `WEEKLY`/`MONTHLY`/`YEARLY` quests use `YYYY-Www`, `YYYY-MM`, `YYYY` and never block Daily Clear.
    - Completing a Focus Timer session linked to a `questId` auto-increments today's `GrowthLog` for every `GrowthMetric` with that `linkedQuestId` and `autoLogFocus: true`.
    - **Finance:** IDR amounts are stored as `BigInt` and mapped to `number` in DTOs. Wallet balances are derived via `GROUP BY` aggregates (reuse `deriveWalletBalancesFromRows` in `src/services/finance/shared.ts`), never cached on `Wallet`. `TRANSFER` principal is excluded from Income/Expense totals while `feeAmount` counts toward Expense (`"Biaya Admin Transfer"`). Locked wallets (`isLocked`) reject outflows while permitting inflows. Deleting a `Wallet` or `FinanceCategory` snapshots its name onto `FinanceTransaction` before `ON DELETE SET NULL`. Optional **auto-cover transfers** link to their parent `EXPENSE` via `linkedExpenseId` (`onDelete: Cascade`).
    - **Debts:** `DebtParty` & `DebtEntry` (`ADD` | `REPAY`) track **your own payable debts** (`netBalance = totalAdded - totalRepaid`). Linked transactions use `transactionId @unique` (`onDelete: Cascade`), keeping wallet transactions intact when a `DebtParty`/`DebtEntry` is deleted. When `debtKind === "ADD"` on `EXPENSE`/`TRANSFER`, `walletId` may be `null`; when `debtKind === "REPAY"` on `TRANSFER`, `targetWalletId` may be `null`.
-   - **Life-Time:** Isolated from Discipline/Quests. Uses 2-stage survival runway (`essentialCovered = essentialWalletBalance + essentialPaidThisMonth`, then `operational + savings` overflow), `effectiveDailyBurn = Math.max(estimatedDailyBurn, actualEssential30d / 30)`, cash-first debt projection (`debtDaysCost`), live time-cost in `TransactionFormModal`, and extra inline confirmation on non-essential expenses `>= bigPurchaseDays`.
 5. **WebSocket & Auth Security:**
    - `/ws` handshake in `server.ts` validates the Better Auth session cookie via `fromNodeHeaders(req.headers)`. Never accept client-supplied `userId` over WebSocket.
    - Ignore non-`/ws` upgrades (such as `/_next/*`) in `server.ts` so Next.js HMR continues working.
@@ -213,8 +199,8 @@ Maintain these boundaries for all new features and refactors:
 2. **Reuse Before Writing New Code:**
    - Form controls & inputs: reuse `INPUT_CLASS`, `INPUT_SM_CLASS`, `OPTION_CLASS`, and `RupiahInput` from `src/components/ui/form-controls.tsx`.
    - Alerts, row actions & steppers: reuse `AlertBanner`, `RowEditButton`, `RowArchiveButton`, `RowRestoreButton`, `ConfirmDeleteButton`, `PeriodStepper`, and `useAsyncAction` from `src/components/ui/`.
-   - Domain labels & helpers: keep shared constants alongside their Zod schema (e.g., `WALLET_TYPE_LABELS` in `src/lib/finance-schemas.ts`) and reuse `TransactionRow`, `deriveWalletBalancesFromRows`, `addWholeDays`, and `formatters.ts` instead of duplicating logic across views/services.
-   - Keep feature components focused — extract tab panels, modal sections, and stateful cards into subfolders (`dashboard/`, `finance/transaction-form/`, `finance/lifetime/`) when files grow past ~350–400 lines.
+   - Domain labels & helpers: keep shared constants alongside their Zod schema (e.g., `WALLET_TYPE_LABELS` in `src/lib/finance-schemas.ts`) and reuse `TransactionRow`, `deriveWalletBalancesFromRows`, and `formatters.ts` instead of duplicating logic across views/services.
+   - Keep feature components focused — extract tab panels, modal sections, and stateful cards into subfolders (`dashboard/`, `finance/transaction-form/`) when files grow past ~350–400 lines.
 3. **Pure Unit-Tested Helpers (`src/lib/`):**
    - Place date/timezone math, analytics, formatters, and Zod coercers in pure modules with Vitest tests (`*.test.ts`).
 4. **Code Quality & Verification:**
@@ -227,7 +213,7 @@ Maintain these boundaries for all new features and refactors:
 - **`DATABASE_URL` during build:** `src/lib/prisma.ts` throws at module load if `DATABASE_URL` is unset (the `Dockerfile` sets a placeholder `DATABASE_URL` during `npm run build`).
 - **Windows `npm start` script:** `package.json`'s `"start"` uses POSIX syntax (`NODE_ENV=production tsx server.ts`). On Windows PowerShell, run `$env:NODE_ENV="production"; npx tsx server.ts` instead.
 - **Prisma client generation:** `src/generated/prisma` is gitignored, so `npx tsc --noEmit` fails with `TS2307` until `npm run db:generate` is executed.
-- **Service Worker:** `public/sw.js` (`questlog-shell-v5`) precaches all app routes (including `/finance/debts` and `/finance/lifetime`). `PwaRegister` registers it only in production and unregisters/clears `questlog-shell-*` caches in development to prevent stale Turbopack chunk errors.
+- **Service Worker:** `public/sw.js` (`questlog-shell-v6`) precaches all app routes (including `/finance/debts`). `PwaRegister` registers it only in production and unregisters/clears `questlog-shell-*` caches in development to prevent stale Turbopack chunk errors.
 
 ## 7. Common Commands
 ```powershell

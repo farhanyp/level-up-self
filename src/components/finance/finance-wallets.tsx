@@ -30,8 +30,8 @@ import { WalletFormModal } from "./wallet-form-modal";
 type WalletTab = "ACTIVE" | "ARCHIVED";
 
 const TABS: TabOption<WalletTab>[] = [
-  { key: "ACTIVE", label: "Active" },
-  { key: "ARCHIVED", label: "Archived" },
+  { key: "ACTIVE", label: "Aktif" },
+  { key: "ARCHIVED", label: "Arsip" },
 ];
 
 export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
@@ -40,7 +40,7 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
     undefined
   );
   const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
-    useAsyncAction("Action failed.");
+    useAsyncAction("Gagal menjalankan aksi.");
 
   const filteredWallets = data.wallets.filter((w) =>
     tab === "ARCHIVED" ? w.isArchived : !w.isArchived
@@ -51,17 +51,17 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
-            Wallets
+            Dompet
           </h1>
           <p className="num mt-0.5 text-xs text-[var(--muted)]">
-            {formatRupiah(data.totalBalance)} · Avail{" "}
+            {formatRupiah(data.totalBalance)} · Tersedia{" "}
             {formatRupiah(data.totalAvailableBalance)}
           </p>
         </div>
 
         <Button type="button" onClick={() => setModalWallet(null)}>
           <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>New</span>
+          <span>Baru</span>
         </Button>
       </div>
 
@@ -71,7 +71,7 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
         tabs={TABS}
         active={tab}
         onChange={setTab}
-        ariaLabel="Wallet status filter"
+        ariaLabel="Filter status dompet"
       />
 
       {filteredWallets.length === 0 ? (
@@ -79,8 +79,8 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
           icon={Wallet}
           message={
             tab === "ARCHIVED"
-              ? "No archived wallets."
-              : "No wallets yet."
+              ? "Belum ada dompet di arsip."
+              : "Belum ada dompet."
           }
         />
       ) : (
@@ -117,10 +117,10 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
                           {WALLET_TYPE_LABELS[w.type]}
                         </StatusPill>
                         {w.isLocked && (
-                          <StatusPill tone="warning">Locked</StatusPill>
+                          <StatusPill tone="warning">Terkunci</StatusPill>
                         )}
                         {!w.includeInTotal && (
-                          <StatusPill tone="neutral">Excluded</StatusPill>
+                          <StatusPill tone="neutral">Di luar total</StatusPill>
                         )}
                       </div>
                       {w.description && (
@@ -133,7 +133,7 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
                     <div className="flex shrink-0 items-center gap-1">
                       {w.isArchived ? (
                         <RowRestoreButton
-                          label={`Restore ${w.name}`}
+                          label={`Pulihkan ${w.name}`}
                           disabled={isPending}
                           onClick={() =>
                             runAction(() => restoreWalletAction(w.id))
@@ -148,9 +148,9 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
                               runAction(() => toggleWalletLockAction(w.id))
                             }
                             aria-label={
-                              w.isLocked ? `Open ${w.name}` : `Lock ${w.name}`
+                              w.isLocked ? `Buka kunci ${w.name}` : `Kunci ${w.name}`
                             }
-                            title={w.isLocked ? "Open wallet" : "Lock wallet"}
+                            title={w.isLocked ? "Buka kunci dompet" : "Kunci dompet"}
                             className="rounded-full p-2 text-[var(--faint)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
                           >
                             {w.isLocked ? (
@@ -160,12 +160,12 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
                             )}
                           </button>
                           <RowEditButton
-                            label={`Edit ${w.name}`}
+                            label={`Ubah ${w.name}`}
                             onClick={() => setModalWallet(w)}
                           />
                           <RowArchiveButton
-                            label={`Archive ${w.name}`}
-                            title="Archive wallet"
+                            label={`Arsipkan ${w.name}`}
+                            title="Arsipkan dompet"
                             disabled={isPending}
                             onClick={() =>
                               runAction(() => archiveWalletAction(w.id))
@@ -181,8 +181,8 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
                         onConfirm={() =>
                           runAction(() => deleteWalletAction(w.id))
                         }
-                        label={`Delete ${w.name}`}
-                        title="Delete wallet (transactions are kept)"
+                        label={`Hapus ${w.name}`}
+                        title="Hapus dompet (riwayat transaksi tetap tersimpan)"
                       />
                     </div>
                   </div>
@@ -193,14 +193,13 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
                     </div>
                     {w.minBalance > 0 && (
                       <div className="num mt-1 flex flex-wrap gap-x-3 text-xs text-[var(--muted)]">
-                        <span>Available {formatRupiah(w.availableBalance)}</span>
+                        <span>Tersedia {formatRupiah(w.availableBalance)}</span>
                         <span className="text-[var(--faint)]">
                           Min {formatRupiah(w.minBalance)}
                         </span>
                         {w.currentBalance < w.minBalance && (
                           <span className="text-[var(--warning)]">
-                            Need {formatRupiah(w.minBalance - w.currentBalance)}{" "}
-                            to reach min
+                            Kurang {formatRupiah(w.minBalance - w.currentBalance)}
                           </span>
                         )}
                       </div>
@@ -211,7 +210,7 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
                     <div className="space-y-1.5">
                       <div className="num flex items-center justify-between text-xs text-[var(--muted)]">
                         <span>
-                          Spent {formatRupiah(w.monthlySpent)} of{" "}
+                          Terpakai {formatRupiah(w.monthlySpent)} dari{" "}
                           {formatRupiah(w.monthlyTarget)}
                         </span>
                         <span
@@ -240,13 +239,13 @@ export function FinanceWallets({ data }: { data: FinanceWalletsPageDTO }) {
 
                 <div className="flex items-center justify-between border-t border-[var(--rule)] pt-3 text-xs">
                   <span className="num text-[var(--faint)]">
-                    {w.transactionCount} transaction(s)
+                    {w.transactionCount} transaksi
                   </span>
                   <Link
                     href={`/finance/transactions?walletId=${encodeURIComponent(w.id)}`}
                     className="inline-flex items-center gap-1.5 font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)]"
                   >
-                    <span>View transactions</span>
+                    <span>Lihat transaksi</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>

@@ -1,22 +1,16 @@
 "use client";
 
-import type {
-  FinanceTransactionDTO,
-  LifetimeSummaryCompactDTO,
-} from "@/lib/cached-queries";
+import type { FinanceTransactionDTO } from "@/lib/cached-queries";
 import { formatRupiah, formatSignedRupiah } from "@/lib/formatters";
-import { computeTimeCost, formatLifeDuration } from "@/lib/lifetime-analytics";
 import { StatusPill } from "@/components/ui/status-pill";
 import { TRANSACTION_TYPE_ICONS } from "./finance-icons";
 
 export function TransactionRow({
   tx,
-  lifetime,
   variant = "ledger",
   actions,
 }: {
   tx: FinanceTransactionDTO;
-  lifetime: LifetimeSummaryCompactDTO | null;
   variant?: "overview" | "ledger";
   actions?: React.ReactNode;
 }) {
@@ -42,15 +36,10 @@ export function TransactionRow({
 
   const walletRoute =
     tx.type === "TRANSFER"
-      ? `${tx.walletName}${tx.walletDeleted ? " (del)" : ""} → ${
-          tx.targetWalletName ?? "Deleted"
-        }${tx.targetWalletDeleted ? " (del)" : ""}`
-      : `${tx.walletName}${tx.walletDeleted ? " (del)" : ""}`;
-
-  const lifeDays =
-    tx.type !== "TRANSFER" && lifetime && lifetime.effectiveDailyBurn > 0
-      ? computeTimeCost(tx.amount, lifetime.effectiveDailyBurn).days
-      : null;
+      ? `${tx.walletName}${tx.walletDeleted ? " (dihapus)" : ""} → ${
+          tx.targetWalletName ?? "Dompet dihapus"
+        }${tx.targetWalletDeleted ? " (dihapus)" : ""}`
+      : `${tx.walletName}${tx.walletDeleted ? " (dihapus)" : ""}`;
 
   return (
     <li className="flex items-start justify-between gap-2.5 py-2.5 text-sm sm:items-center sm:gap-3">
@@ -69,10 +58,10 @@ export function TransactionRow({
               <StatusPill tone="neutral">
                 {tx.type === "TRANSFER"
                   ? tx.linkedExpenseId
-                    ? "Auto-cover"
+                    ? "Tutup otomatis"
                     : "Transfer"
-                  : `${tx.categoryName ?? "Uncategorized"}${
-                      tx.categoryDeleted ? " (del)" : ""
+                  : `${tx.categoryName ?? "Tanpa kategori"}${
+                      tx.categoryDeleted ? " (dihapus)" : ""
                     }`}
               </StatusPill>
             )}
@@ -87,8 +76,8 @@ export function TransactionRow({
             )}
             <span className="truncate">
               {variant === "overview" && tx.type !== "TRANSFER"
-                ? `${walletRoute} · ${tx.categoryName ?? "Uncategorized"}${
-                    tx.categoryDeleted ? " (del)" : ""
+                ? `${walletRoute} · ${tx.categoryName ?? "Tanpa kategori"}${
+                    tx.categoryDeleted ? " (dihapus)" : ""
                   }`
                 : walletRoute}
             </span>
@@ -96,10 +85,10 @@ export function TransactionRow({
               <>
                 <span>·</span>
                 <span>
-                  +{formatRupiah(tx.coverTransfer.amount)} from{" "}
+                  +{formatRupiah(tx.coverTransfer.amount)} dari{" "}
                   {tx.coverTransfer.fromWalletName}
                   {variant === "ledger" && tx.coverTransfer.feeAmount > 0
-                    ? ` (fee ${formatRupiah(tx.coverTransfer.feeAmount)})`
+                    ? ` (biaya ${formatRupiah(tx.coverTransfer.feeAmount)})`
                     : ""}
                 </span>
               </>
@@ -114,7 +103,7 @@ export function TransactionRow({
                       : "text-[var(--positive)]"
                   }
                 >
-                  {tx.debtEntry.kind === "ADD" ? "Debt" : "Paid"}:{" "}
+                  {tx.debtEntry.kind === "ADD" ? "Utang" : "Bayar utang"}:{" "}
                   {tx.debtEntry.partyName}
                   {variant === "ledger"
                     ? ` (${formatSignedRupiah(
@@ -141,14 +130,6 @@ export function TransactionRow({
           <div className={`num text-xs font-medium sm:text-sm ${tone}`}>
             {signed}
           </div>
-          {lifeDays !== null && (
-            <div className="num text-xs text-[var(--faint)]">
-              {formatLifeDuration(tx.type === "INCOME" ? lifeDays : -lifeDays, {
-                signed: true,
-                compact: true,
-              })}
-            </div>
-          )}
           {tx.feeAmount > 0 && (
             <div className="num text-xs text-[var(--faint)]">
               +{formatRupiah(tx.feeAmount)}

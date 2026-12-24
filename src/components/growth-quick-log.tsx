@@ -41,13 +41,13 @@ export function GrowthQuickLog({
   if (metrics.length === 0) {
     return (
       <div className="space-y-3">
-        <EmptyState message="No growth metrics configured yet." />
+        <EmptyState message="Belum ada target progres." />
         <div className="flex justify-center">
           <Link
             href="/quests"
             className="text-xs font-medium text-[var(--text)] underline underline-offset-4"
           >
-            Create a growth metric in Manage
+            Buat target progres di Kelola
           </Link>
         </div>
       </div>
@@ -111,13 +111,13 @@ export function GrowthQuickLog({
                     </StatusPill>
                   )}
                   {m.autoLogFocus && (
-                    <StatusPill tone="positive">Auto focus</StatusPill>
+                    <StatusPill tone="positive">Fokus otomatis</StatusPill>
                   )}
                 </div>
                 <p className="num mt-1 text-xs text-[var(--muted)]">
                   {m.stats.latestValue !== null
-                    ? `Latest: ${formatMetricValue(m.stats.latestValue, m.unit)}`
-                    : "No entries yet"}
+                    ? `Terbaru: ${formatMetricValue(m.stats.latestValue, m.unit)}`
+                    : "Belum ada catatan"}
                   {m.stats.delta !== null && m.stats.trendStatus !== "INSUFFICIENT" && (
                     <span className={`ml-2 ${deltaTone}`}>
                       {formatSignedDelta(m.stats.delta, m.unit)}
@@ -133,7 +133,7 @@ export function GrowthQuickLog({
 
               {savedId === m.id && (
                 <span className="text-xs text-[var(--positive)]">
-                  Saved for {activeDate}
+                  Tersimpan untuk {activeDate}
                 </span>
               )}
             </div>
@@ -150,7 +150,7 @@ export function GrowthQuickLog({
                   type="text"
                   inputMode="decimal"
                   required
-                  aria-label={`${m.title} value for ${activeDate}`}
+                  aria-label={`Nilai ${m.title} untuk ${activeDate}`}
                   value={drafts[m.id] ?? ""}
                   onChange={(e) =>
                     setDrafts((prev) => ({
@@ -167,17 +167,17 @@ export function GrowthQuickLog({
               <input
                 type="text"
                 maxLength={200}
-                aria-label={`${m.title} note (optional)`}
+                aria-label={`Catatan ${m.title} (opsional)`}
                 value={notes[m.id] ?? ""}
                 onChange={(e) =>
                   setNotes((prev) => ({ ...prev, [m.id]: e.target.value }))
                 }
-                placeholder="Note (optional)"
+                placeholder="Catatan (opsional)"
                 className={`${INPUT_SM_CLASS} min-w-36 flex-1 text-xs`}
               />
 
               <Button type="submit" variant="secondary" disabled={busy}>
-                {m.todayValue !== null ? "Update" : "Log"}
+                {m.todayValue !== null ? "Perbarui" : "Catat"}
               </Button>
             </form>
           </li>

@@ -29,9 +29,9 @@ import { CategoryFormModal } from "./category-form-modal";
 type CategoryTab = "EXPENSE" | "INCOME" | "ARCHIVED";
 
 const TABS: TabOption<CategoryTab>[] = [
-  { key: "EXPENSE", label: "Expense" },
-  { key: "INCOME", label: "Income" },
-  { key: "ARCHIVED", label: "Archived" },
+  { key: "EXPENSE", label: "Pengeluaran" },
+  { key: "INCOME", label: "Pemasukan" },
+  { key: "ARCHIVED", label: "Arsip" },
 ];
 
 export function FinanceCategories({
@@ -44,7 +44,7 @@ export function FinanceCategories({
     FinanceCategoryDTO | null | undefined
   >(undefined);
   const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
-    useAsyncAction("Action failed.");
+    useAsyncAction("Gagal menjalankan aksi.");
 
   const filtered = data.categories.filter((c) => {
     if (tab === "ARCHIVED") return c.isArchived;
@@ -60,16 +60,16 @@ export function FinanceCategories({
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
-            Categories
+            Kategori
           </h1>
           <p className="num mt-0.5 text-xs text-[var(--muted)]">
-            {data.categories.filter((c) => !c.isArchived).length} active
+            {data.categories.filter((c) => !c.isArchived).length} aktif
           </p>
         </div>
 
         <Button type="button" onClick={() => setModalCategory(null)}>
           <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>New</span>
+          <span>Baru</span>
         </Button>
       </div>
 
@@ -79,7 +79,7 @@ export function FinanceCategories({
         tabs={TABS}
         active={tab}
         onChange={setTab}
-        ariaLabel="Category type filter"
+        ariaLabel="Filter jenis kategori"
       />
 
       {filtered.length === 0 ? (
@@ -87,8 +87,10 @@ export function FinanceCategories({
           icon={Tag}
           message={
             tab === "ARCHIVED"
-              ? "No archived categories."
-              : `No ${tab.toLowerCase()} categories.`
+              ? "Belum ada kategori di arsip."
+              : tab === "INCOME"
+                ? "Belum ada kategori pemasukan."
+                : "Belum ada kategori pengeluaran."
           }
         />
       ) : (
@@ -121,22 +123,19 @@ export function FinanceCategories({
                       {c.name}
                     </div>
                     <p className="num text-xs text-[var(--faint)]">
-                      {c.transactionCount} tx
+                      {c.transactionCount} transaksi
                     </p>
                   </div>
                 </div>
 
               <div className="flex shrink-0 items-center gap-2">
-                {c.isEssential && (
-                  <StatusPill tone="positive">Essential</StatusPill>
-                )}
                 <StatusPill tone="neutral">
-                  {c.type === "EXPENSE" ? "Expense" : "Income"}
+                  {c.type === "EXPENSE" ? "Keluar" : "Masuk"}
                 </StatusPill>
 
                 {c.isArchived ? (
                   <RowRestoreButton
-                    label={`Restore ${c.name}`}
+                    label={`Pulihkan ${c.name}`}
                     disabled={isPending}
                     onClick={() =>
                       runAction(() => restoreFinanceCategoryAction(c.id))
@@ -145,12 +144,12 @@ export function FinanceCategories({
                 ) : (
                   <>
                     <RowEditButton
-                      label={`Edit ${c.name}`}
+                      label={`Ubah ${c.name}`}
                       onClick={() => setModalCategory(c)}
                     />
                     <RowArchiveButton
-                      label={`Archive ${c.name}`}
-                      title="Archive category"
+                      label={`Arsipkan ${c.name}`}
+                      title="Arsipkan kategori"
                       disabled={isPending}
                       onClick={() =>
                         runAction(() => archiveFinanceCategoryAction(c.id))
@@ -166,8 +165,8 @@ export function FinanceCategories({
                   onConfirm={() =>
                     runAction(() => deleteFinanceCategoryAction(c.id))
                   }
-                  label={`Delete ${c.name}`}
-                  title="Delete category (transactions are kept)"
+                  label={`Hapus ${c.name}`}
+                  title="Hapus kategori (riwayat transaksi tetap tersimpan)"
                 />
               </div>
             </li>

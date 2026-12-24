@@ -14,7 +14,7 @@ export const TRANSACTION_TYPES = ["INCOME", "EXPENSE", "TRANSFER"] as const;
 export const DEBT_ENTRY_KINDS = ["ADD", "REPAY"] as const;
 
 const walletFields = {
-  name: z.string().trim().min(1, "Wallet name is required.").max(60),
+  name: z.string().trim().min(1, "Nama dompet wajib diisi.").max(60),
   type: z.enum(WALLET_TYPES).default("BUDGET_ENVELOPE"),
   description: z.string().trim().max(200).optional(),
   initialBalance: rupiahIntSchema({ min: 0 }).default("0"),
@@ -32,24 +32,22 @@ export const updateWalletSchema = z.object({
 });
 
 export const createFinanceCategorySchema = z.object({
-  name: z.string().trim().min(1, "Category name is required.").max(50),
+  name: z.string().trim().min(1, "Nama kategori wajib diisi.").max(50),
   type: z.enum(FINANCE_CATEGORY_TYPES),
-  isEssential: z.boolean().default(false),
 });
 
 export const updateFinanceCategorySchema = z.object({
   id: z.string().min(1),
-  name: z.string().trim().min(1, "Category name is required.").max(50),
+  name: z.string().trim().min(1, "Nama kategori wajib diisi.").max(50),
   type: z.enum(FINANCE_CATEGORY_TYPES),
-  isEssential: z.boolean().default(false),
 });
 
 const transactionFields = {
   type: z.enum(TRANSACTION_TYPES),
   amount: rupiahIntSchema({
     min: 1,
-    requiredMessage: "Amount is required.",
-    minMessage: "Amount must be at least Rp 1.",
+    requiredMessage: "Nominal wajib diisi.",
+    minMessage: "Nominal minimal Rp 1.",
   }),
   feeAmount: rupiahIntSchema({ min: 0 }).default("0"),
   walletId: z.string().min(1).nullable().optional(),
@@ -65,7 +63,7 @@ const transactionFields = {
   debtAmount: optionalRupiahIntSchema({ min: 1 }),
   activeDate: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD).")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid (YYYY-MM-DD).")
     .optional(),
 };
 
@@ -90,7 +88,7 @@ function refineTransaction(
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["newDebtPartyName"],
-      message: "Choose an existing person or enter a new name, not both.",
+      message: "Pilih orang yang sudah ada atau isi nama baru, jangan keduanya.",
     });
   }
   const hasDebtTarget = Boolean(
@@ -108,28 +106,28 @@ function refineTransaction(
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["walletId"],
-      message: "Wallet is required.",
+      message: "Dompet wajib dipilih.",
     });
   }
   if (data.debtAmount != null && !hasDebtTarget) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["debtAmount"],
-      message: "Select a person to record a debt amount.",
+      message: "Pilih orang terlebih dahulu untuk mencatat nominal utang.",
     });
   }
   if (data.coverFromWalletId && data.type !== "EXPENSE") {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["coverFromWalletId"],
-      message: "Auto-cover only applies to expenses.",
+      message: "Tutup kekurangan otomatis hanya berlaku untuk pengeluaran.",
     });
   }
   if (data.coverFromWalletId && !data.walletId) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["coverFromWalletId"],
-      message: "Auto-cover only applies when paying from a wallet.",
+      message: "Tutup kekurangan otomatis hanya berlaku saat memakai dompet.",
     });
   }
   if (
@@ -140,14 +138,14 @@ function refineTransaction(
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["coverFromWalletId"],
-      message: "Cover wallet must be different from payment wallet.",
+      message: "Dompet penutup harus berbeda dari dompet pembayaran.",
     });
   }
   if (data.coverFeeAmount > 0 && !data.coverFromWalletId) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["coverFeeAmount"],
-      message: "Select a cover wallet to apply a transfer fee.",
+      message: "Pilih dompet penutup untuk mengisi biaya transfer.",
     });
   }
 
@@ -156,14 +154,14 @@ function refineTransaction(
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["feeAmount"],
-        message: "Admin fee requires a source wallet.",
+        message: "Biaya admin memerlukan dompet asal.",
       });
     }
     if (!data.targetWalletId && !allowNoTargetWallet) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["targetWalletId"],
-        message: "Destination wallet is required for transfer.",
+        message: "Dompet tujuan wajib dipilih untuk transfer.",
       });
     } else if (
       data.walletId &&
@@ -173,7 +171,7 @@ function refineTransaction(
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["targetWalletId"],
-        message: "Destination wallet must be different from source wallet.",
+        message: "Dompet tujuan harus berbeda dari dompet asal.",
       });
     }
     return;
@@ -183,21 +181,21 @@ function refineTransaction(
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["categoryId"],
-      message: "Category is required for income and expense.",
+      message: "Kategori wajib dipilih untuk pemasukan dan pengeluaran.",
     });
   }
   if (!data.title || data.title.trim().length === 0) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["title"],
-      message: "Item / description is required.",
+      message: "Nama item atau keterangan wajib diisi.",
     });
   }
   if (data.feeAmount > 0) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["feeAmount"],
-      message: "Admin fee only applies to transfers.",
+      message: "Biaya admin hanya berlaku untuk transfer.",
     });
   }
 }
@@ -214,29 +212,29 @@ export const updateTransactionSchema = z
   .superRefine(refineTransaction);
 
 export const createDebtPartySchema = z.object({
-  name: z.string().trim().min(1, "Name is required.").max(60),
+  name: z.string().trim().min(1, "Nama wajib diisi.").max(60),
   note: z.string().trim().max(200).optional(),
 });
 
 export const updateDebtPartySchema = z.object({
   id: z.string().min(1),
-  name: z.string().trim().min(1, "Name is required.").max(60),
+  name: z.string().trim().min(1, "Nama wajib diisi.").max(60),
   note: z.string().trim().max(200).optional(),
 });
 
 export const createDebtEntrySchema = z.object({
-  partyId: z.string().min(1, "Person is required."),
+  partyId: z.string().min(1, "Orang wajib dipilih."),
   kind: z.enum(DEBT_ENTRY_KINDS),
   amount: rupiahIntSchema({
     min: 1,
-    requiredMessage: "Amount is required.",
-    minMessage: "Amount must be at least Rp 1.",
+    requiredMessage: "Nominal wajib diisi.",
+    minMessage: "Nominal minimal Rp 1.",
   }),
-  title: z.string().trim().min(1, "Description is required.").max(120),
+  title: z.string().trim().min(1, "Keterangan wajib diisi.").max(120),
   note: z.string().trim().max(300).optional(),
   activeDate: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD).")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid (YYYY-MM-DD).")
     .optional(),
 });
 
@@ -246,11 +244,11 @@ export type TransactionTypeValue = (typeof TRANSACTION_TYPES)[number];
 export type DebtEntryKindValue = (typeof DEBT_ENTRY_KINDS)[number];
 
 export const WALLET_TYPE_LABELS: Record<WalletTypeValue, string> = {
-  CASH: "Cash",
+  CASH: "Tunai",
   BANK: "Bank",
   E_WALLET: "E-Wallet",
-  BUDGET_ENVELOPE: "Envelope",
-  SAVINGS: "Savings",
+  BUDGET_ENVELOPE: "Amplop",
+  SAVINGS: "Tabungan",
 };
 
 export type CreateWalletInput = z.input<typeof createWalletSchema>;

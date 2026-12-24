@@ -201,7 +201,7 @@ export function HudShell({
     <div className="min-h-screen bg-[var(--ground)] text-[var(--text)] md:flex">
       {/* Desktop Collapsible Sidebar */}
       <aside
-        aria-label="Sidebar"
+        aria-label="Menu samping"
         className={`hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-[var(--border)] md:bg-[var(--ground)] md:py-5 md:transition-[width] md:duration-200 motion-reduce:md:transition-none ${
           collapsed ? "md:w-16 md:px-2" : "md:w-56 md:px-4"
         }`}
@@ -216,8 +216,8 @@ export function HudShell({
             type="button"
             onClick={toggleCollapsed}
             aria-expanded={!collapsed}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? "Buka menu samping" : "Lipat menu samping"}
+            title={collapsed ? "Buka menu samping" : "Lipat menu samping"}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--faint)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
           >
             {collapsed ? (
@@ -247,7 +247,7 @@ export function HudShell({
             <button
               type="button"
               onClick={() => void openDrawer()}
-              aria-label="Open navigation menu"
+              aria-label="Buka menu navigasi"
               aria-expanded={drawerOpen}
               aria-controls="mobile-nav-drawer"
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
@@ -274,7 +274,7 @@ export function HudShell({
                   currentStreak > 0 ? "text-[var(--accent)]" : "text-[var(--faint)]"
                 }`}
               />
-              <span>{currentStreak}d</span>
+              <span>{currentStreak} hr</span>
             </span>
           </div>
         </div>
@@ -284,7 +284,7 @@ export function HudShell({
       <dialog
         ref={drawerRef}
         id="mobile-nav-drawer"
-        aria-label="Navigation menu"
+        aria-label="Menu navigasi"
         className="nav-drawer md:hidden"
         onClick={(e) => {
           if (sheetRef.current && !sheetRef.current.contains(e.target as Node)) {
@@ -300,7 +300,7 @@ export function HudShell({
                 type="button"
                 autoFocus
                 onClick={closeDrawer}
-                aria-label="Close navigation menu"
+                aria-label="Tutup menu navigasi"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--faint)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
               >
                 <X className="h-5 w-5" />

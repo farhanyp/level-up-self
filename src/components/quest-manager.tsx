@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import type { GrowthMetricDTO, QuestDTO } from "@/lib/cached-queries";
-import { formatFrequencyLabel } from "@/lib/formatters";
+import { formatFrequencyId } from "@/lib/ui-labels";
 import {
   archiveQuestAction,
   deleteQuestAction,
@@ -36,18 +36,18 @@ type ManageTab =
   | "ARCHIVED";
 
 const SECTION_TABS: TabOption<TopSection>[] = [
-  { key: "ROUTINES", label: "Routines" },
-  { key: "GROWTH", label: "Growth metrics" },
+  { key: "ROUTINES", label: "Rutinitas" },
+  { key: "GROWTH", label: "Target Progres" },
 ];
 
 const TABS: TabOption<ManageTab>[] = [
-  { key: "ACTIVE", label: "All active" },
-  { key: "DAILY", label: "Daily" },
+  { key: "ACTIVE", label: "Semua aktif" },
+  { key: "DAILY", label: "Harian" },
   { key: "EVERY_N_DAYS", label: "Interval" },
-  { key: "WEEKLY", label: "Weekly" },
-  { key: "MONTHLY", label: "Monthly" },
-  { key: "YEARLY", label: "Yearly" },
-  { key: "ARCHIVED", label: "Archived" },
+  { key: "WEEKLY", label: "Mingguan" },
+  { key: "MONTHLY", label: "Bulanan" },
+  { key: "YEARLY", label: "Tahunan" },
+  { key: "ARCHIVED", label: "Arsip" },
 ];
 
 export function QuestManager({
@@ -77,12 +77,12 @@ export function QuestManager({
     undefined
   );
   const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
-    useAsyncAction("Action failed.");
+    useAsyncAction("Gagal menjalankan aksi.");
 
   const archivedQuestCount = initialQuests.filter((q) => q.isArchived).length;
   const tabsWithCounts: TabOption<ManageTab>[] = TABS.map((t) =>
     t.key === "ARCHIVED" && archivedQuestCount > 0
-      ? { ...t, label: `Archived (${archivedQuestCount})` }
+      ? { ...t, label: `Arsip (${archivedQuestCount})` }
       : t
   );
 
@@ -102,17 +102,17 @@ export function QuestManager({
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
-            Manage
+            Kelola
           </h1>
           <p className="num mt-0.5 text-xs text-[var(--muted)]">
-            {routineOptions.length} active · {archivedQuestCount} archived
+            {routineOptions.length} aktif · {archivedQuestCount} arsip
           </p>
         </div>
 
         {section === "ROUTINES" && (
           <Button type="button" onClick={() => setModalQuest(null)}>
             <Plus aria-hidden="true" className="h-4 w-4" />
-            <span>New quest</span>
+            <span>Tugas baru</span>
           </Button>
         )}
       </div>
@@ -121,7 +121,7 @@ export function QuestManager({
         tabs={SECTION_TABS}
         active={section}
         onChange={setSection}
-        ariaLabel="Manage section"
+        ariaLabel="Bagian kelola"
       />
 
       {section === "GROWTH" ? (
@@ -141,25 +141,25 @@ export function QuestManager({
               setTab(next);
               setConfirmDeleteId(null);
             }}
-            ariaLabel="Routine schedule filter"
+            ariaLabel="Filter jadwal rutinitas"
           />
 
           {filteredQuests.length === 0 ? (
             <EmptyState
               message={
                 tab === "ARCHIVED"
-                  ? "No archived quests."
-                  : "No quests configured in this category."
+                  ? "Belum ada tugas yang diarsipkan."
+                  : "Belum ada tugas di kategori ini."
               }
             />
           ) : (
             <ul className="divide-y divide-[var(--rule)] border-b border-[var(--rule)]">
               {filteredQuests.map((q) => {
                 const counts = [
-                  q.logCount ? `${q.logCount} log(s)` : null,
-                  q.focusCount ? `${q.focusCount} focus` : null,
+                  q.logCount ? `${q.logCount} catatan` : null,
+                  q.focusCount ? `${q.focusCount} fokus` : null,
                   q.linkedMetricsCount
-                    ? `${q.linkedMetricsCount} metric(s)`
+                    ? `${q.linkedMetricsCount} target`
                     : null,
                 ].filter(Boolean);
 
@@ -192,34 +192,34 @@ export function QuestManager({
 
                     <div className="flex shrink-0 items-center gap-2">
                       {q.category === "BASELINE" && (
-                        <StatusPill tone="neutral">Basics</StatusPill>
+                        <StatusPill tone="neutral">Dasar</StatusPill>
                       )}
                       <StatusPill tone="neutral">
-                        {formatFrequencyLabel(q.frequencyType, q.scheduleConfig)}
+                        {formatFrequencyId(q.frequencyType, q.scheduleConfig)}
                       </StatusPill>
 
                       {q.isArchived ? (
                         <RowRestoreButton
-                          label={`Restore ${q.title}`}
+                          label={`Pulihkan ${q.title}`}
                           disabled={isPending}
                           onClick={() =>
                             runAction(
                               async () => {
                                 setTodaySummary(await restoreQuestAction(q.id));
                               },
-                              { errorMessage: "Failed to restore quest." }
+                              { errorMessage: "Gagal memulihkan tugas." }
                             )
                           }
                         />
                       ) : (
                         <>
                           <RowEditButton
-                            label={`Edit ${q.title}`}
+                            label={`Ubah ${q.title}`}
                             onClick={() => setModalQuest(q)}
                           />
                           <RowArchiveButton
-                            label={`Archive ${q.title}`}
-                            title="Archive quest"
+                            label={`Arsipkan ${q.title}`}
+                            title="Arsipkan tugas"
                             disabled={isPending}
                             onClick={() =>
                               runAction(
@@ -228,7 +228,7 @@ export function QuestManager({
                                     await archiveQuestAction(q.id)
                                   );
                                 },
-                                { errorMessage: "Failed to archive quest." }
+                                { errorMessage: "Gagal mengarsipkan tugas." }
                               )
                             }
                           />
@@ -244,11 +244,11 @@ export function QuestManager({
                             async () => {
                               setTodaySummary(await deleteQuestAction(q.id));
                             },
-                            { errorMessage: "Failed to delete quest." }
+                            { errorMessage: "Gagal menghapus tugas." }
                           )
                         }
-                        label={`Delete ${q.title}`}
-                        title="Delete quest (logs, focus sessions, and linked metrics are kept)"
+                        label={`Hapus ${q.title}`}
+                        title="Hapus tugas (riwayat catatan, fokus, dan target terkait tetap tersimpan)"
                       />
                     </div>
                   </li>
@@ -261,7 +261,7 @@ export function QuestManager({
             <details className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
               <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)]">
                 <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
-                Preserved logs from deleted quests ({preservedQuestLogs.length})
+                Riwayat dari tugas yang dihapus ({preservedQuestLogs.length})
               </summary>
               <ul className="mt-2 divide-y divide-[var(--rule)] text-xs">
                 {preservedQuestLogs.map((l) => (
@@ -271,7 +271,7 @@ export function QuestManager({
                   >
                     <span className="truncate text-[var(--text)]">
                       {l.questTitle}{" "}
-                      <span className="text-[var(--faint)]">(deleted)</span>
+                      <span className="text-[var(--faint)]">(dihapus)</span>
                     </span>
                     <span className="num shrink-0 text-[var(--muted)]">
                       {l.periodKey}

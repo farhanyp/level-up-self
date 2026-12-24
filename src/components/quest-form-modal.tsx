@@ -13,13 +13,13 @@ import { INPUT_CLASS } from "@/components/ui/form-controls";
 import { Modal } from "@/components/ui/modal";
 
 const WEEKDAYS = [
-  { id: 1, label: "Mon" },
-  { id: 2, label: "Tue" },
-  { id: 3, label: "Wed" },
-  { id: 4, label: "Thu" },
-  { id: 5, label: "Fri" },
-  { id: 6, label: "Sat" },
-  { id: 7, label: "Sun" },
+  { id: 1, label: "Sen" },
+  { id: 2, label: "Sel" },
+  { id: 3, label: "Rab" },
+  { id: 4, label: "Kam" },
+  { id: 5, label: "Jum" },
+  { id: 6, label: "Sab" },
+  { id: 7, label: "Min" },
 ];
 
 export function QuestFormModal({
@@ -128,31 +128,31 @@ export function QuestFormModal({
 
   return (
     <Modal
-      title={initialQuest ? "Edit quest" : "New quest"}
+      title={initialQuest ? "Ubah tugas" : "Tugas baru"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-            Title
+            Judul
           </label>
           <input
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Workout 20 minutes"
+            placeholder="mis. Olahraga 20 menit"
             className={INPUT_CLASS}
           />
         </div>
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-            Description (optional)
+            Deskripsi (opsional)
           </label>
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Notes or target details"
+            placeholder="Catatan atau detail target"
             className={INPUT_CLASS}
           />
         </div>
@@ -160,7 +160,7 @@ export function QuestFormModal({
         <div className="grid grid-cols-2 gap-2.5">
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Category
+              Kategori
             </label>
             <select
               value={category}
@@ -169,25 +169,25 @@ export function QuestFormModal({
               }
               className={INPUT_CLASS}
             >
-              <option value="DISCIPLINE">Discipline</option>
-              <option value="BASELINE">Daily basics</option>
+              <option value="DISCIPLINE">Disiplin</option>
+              <option value="BASELINE">Dasar harian</option>
             </select>
           </div>
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Frequency
+              Jadwal
             </label>
             <select
               value={freq}
               onChange={(e) => setFreq(e.target.value as FrequencyType)}
               className={INPUT_CLASS}
             >
-              <option value="DAILY">Daily</option>
-              <option value="EVERY_N_DAYS">Every N days</option>
-              <option value="WEEKLY">Weekly</option>
-              <option value="MONTHLY">Monthly</option>
-              <option value="YEARLY">Yearly</option>
+              <option value="DAILY">Harian</option>
+              <option value="EVERY_N_DAYS">Tiap beberapa hari</option>
+              <option value="WEEKLY">Mingguan</option>
+              <option value="MONTHLY">Bulanan</option>
+              <option value="YEARLY">Tahunan</option>
             </select>
           </div>
         </div>
@@ -195,7 +195,7 @@ export function QuestFormModal({
         {freq === "EVERY_N_DAYS" && (
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Repeat every (days)
+              Ulangi tiap (hari)
             </label>
             <input
               type="text"
@@ -217,8 +217,8 @@ export function QuestFormModal({
               }
               className={INPUT_CLASS}
             >
-              <option value="FLEXIBLE">Flexible (once anytime this week)</option>
-              <option value="SPECIFIC_DAYS">Specific days of week</option>
+              <option value="FLEXIBLE">Fleksibel (kapan saja minggu ini)</option>
+              <option value="SPECIFIC_DAYS">Hari tertentu</option>
             </select>
             {weeklyMode === "SPECIFIC_DAYS" && (
               <div className="flex flex-wrap gap-1.5">
@@ -259,8 +259,8 @@ export function QuestFormModal({
               }
               className={INPUT_CLASS}
             >
-              <option value="FLEXIBLE">Flexible (once anytime this month)</option>
-              <option value="SPECIFIC_DATE">Specific date of month</option>
+              <option value="FLEXIBLE">Fleksibel (kapan saja bulan ini)</option>
+              <option value="SPECIFIC_DATE">Tanggal tertentu</option>
             </select>
             {monthlyMode === "SPECIFIC_DATE" && (
               <input
@@ -284,8 +284,8 @@ export function QuestFormModal({
               }
               className={INPUT_CLASS}
             >
-              <option value="FLEXIBLE">Flexible (once anytime this year)</option>
-              <option value="SPECIFIC_DATE">Specific month and day</option>
+              <option value="FLEXIBLE">Fleksibel (kapan saja tahun ini)</option>
+              <option value="SPECIFIC_DATE">Bulan dan tanggal tertentu</option>
             </select>
             {yearlyMode === "SPECIFIC_DATE" && (
               <div className="grid grid-cols-2 gap-2">
@@ -293,7 +293,7 @@ export function QuestFormModal({
                   type="text"
                   inputMode="numeric"
                   required
-                  placeholder="Month (1-12)"
+                  placeholder="Bulan (1-12)"
                   value={yearlyMonth}
                   onChange={(e) => setYearlyMonth(sanitizeIntInput(e.target.value))}
                   className={`num ${INPUT_CLASS}`}
@@ -302,7 +302,7 @@ export function QuestFormModal({
                   type="text"
                   inputMode="numeric"
                   required
-                  placeholder="Day (1-31)"
+                  placeholder="Tanggal (1-31)"
                   value={yearlyDay}
                   onChange={(e) => setYearlyDay(sanitizeIntInput(e.target.value))}
                   className={`num ${INPUT_CLASS}`}
@@ -314,10 +314,10 @@ export function QuestFormModal({
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            Batal
           </Button>
           <Button type="submit" disabled={isPending}>
-            {initialQuest ? "Save changes" : "Save quest"}
+            {initialQuest ? "Simpan" : "Tambah tugas"}
           </Button>
         </div>
       </form>

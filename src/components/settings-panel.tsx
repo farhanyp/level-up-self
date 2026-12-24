@@ -42,11 +42,11 @@ export function SettingsPanel({
     startTransition(async () => {
       try {
         await updatePreferencesAction({ timezone, dailyResetHour });
-        setStatus("Cycle preferences saved.");
+        setStatus("Jadwal siklus tersimpan.");
         router.refresh();
       } catch (err) {
         setStatus(
-          err instanceof Error ? err.message : "Failed to save preferences."
+          err instanceof Error ? err.message : "Gagal menyimpan pengaturan."
         );
       }
     });
@@ -55,17 +55,17 @@ export function SettingsPanel({
   const handleEnablePush = async () => {
     const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
     if (!publicKey) {
-      setStatus("VAPID public key is not configured in .env.");
+      setStatus("Kunci VAPID belum diatur di file .env.");
       return;
     }
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      setStatus("Web Push is not supported in this browser.");
+      setStatus("Notifikasi browser tidak didukung di perangkat ini.");
       return;
     }
 
     const perm = await Notification.requestPermission();
     if (perm !== "granted") {
-      setStatus("Notification permission denied.");
+      setStatus("Izin notifikasi ditolak.");
       return;
     }
 
@@ -81,7 +81,7 @@ export function SettingsPanel({
       body: JSON.stringify(sub.toJSON()),
     });
 
-    setStatus("Web Push enabled on this device.");
+    setStatus("Notifikasi aktif di perangkat ini.");
   };
 
   const handleSignOut = async () => {
@@ -100,7 +100,7 @@ export function SettingsPanel({
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
-          Settings
+          Pengaturan
         </h1>
         <p className="mt-0.5 text-xs text-[var(--muted)]">{userEmail}</p>
       </div>
@@ -110,7 +110,7 @@ export function SettingsPanel({
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text)] sm:text-base">
             <Clock aria-hidden="true" className="h-4 w-4 text-[var(--faint)]" />
-            <span>Cycle schedule</span>
+            <span>Jadwal siklus</span>
           </h2>
           <p className="num mt-1.5 text-xs text-[var(--faint)]">
             {timezone} · Reset {resetLabel}
@@ -123,7 +123,7 @@ export function SettingsPanel({
         >
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Timezone (IANA)
+              Zona waktu (IANA)
             </label>
             <input
               value={timezone}
@@ -135,7 +135,7 @@ export function SettingsPanel({
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Daily reset hour (0–23)
+              Jam reset harian (0–23)
             </label>
             <input
               type="text"
@@ -154,7 +154,7 @@ export function SettingsPanel({
               <span className="text-xs text-[var(--muted)]">{status}</span>
             )}
             <Button type="submit" disabled={isPending}>
-              Save preferences
+              Simpan
             </Button>
           </div>
         </form>
@@ -165,31 +165,31 @@ export function SettingsPanel({
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text)] sm:text-base">
             <Bell aria-hidden="true" className="h-4 w-4 text-[var(--faint)]" />
-            <span>Push alerts</span>
+            <span>Notifikasi</span>
           </h2>
           <p className="num mt-1.5 text-xs text-[var(--faint)]">
-            Focus done · Reset reminder {reminderHour}
+            Fokus selesai · Pengingat reset {reminderHour}
           </p>
         </div>
 
         <div className="space-y-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
           <div className="rounded-xl border border-[var(--border)] bg-[var(--ground)] p-3">
             <div className="flex items-center justify-between text-xs text-[var(--faint)]">
-              <span>Preview · QuestLog</span>
+              <span>Pratinjau · QuestLog</span>
               <span className="num">{reminderHour}</span>
             </div>
             <p className="mt-1 text-sm font-medium text-[var(--text)]">
-              Daily Reset in 2 Hours
+              Reset Harian 2 Jam Lagi
             </p>
             <p className="mt-0.5 text-xs text-[var(--muted)]">
-              2 quest(s) remaining today.
+              2 tugas belum selesai hari ini.
             </p>
           </div>
 
           <div className="flex justify-end">
             <Button type="button" variant="secondary" onClick={handleEnablePush}>
               <Bell aria-hidden="true" className="h-4 w-4" />
-              <span>Enable push</span>
+              <span>Aktifkan notifikasi</span>
             </Button>
           </div>
         </div>
@@ -198,11 +198,11 @@ export function SettingsPanel({
       {/* Section 3: Destructive */}
       <section className="flex items-center justify-between gap-4 border-t border-[var(--border)] pt-5">
         <h2 className="text-sm font-semibold text-[var(--text)] sm:text-base">
-          Session
+          Akun
         </h2>
         <Button type="button" variant="danger" onClick={handleSignOut}>
           <LogOut aria-hidden="true" className="h-4 w-4" />
-          <span>Sign out</span>
+          <span>Keluar</span>
         </Button>
       </section>
     </div>

@@ -76,7 +76,7 @@ export function GrowthFormModal({
         onClose();
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Failed to save growth metric."
+          err instanceof Error ? err.message : "Gagal menyimpan target progres."
         );
       }
     });
@@ -84,7 +84,7 @@ export function GrowthFormModal({
 
   return (
     <Modal
-      title={initialMetric ? "Edit growth metric" : "New growth metric"}
+      title={initialMetric ? "Ubah target progres" : "Target progres baru"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -93,26 +93,26 @@ export function GrowthFormModal({
         <div className="grid grid-cols-3 gap-2.5">
           <div className="col-span-2">
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Title
+              Judul
             </label>
             <input
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Reading duration"
+              placeholder="mis. Durasi baca buku"
               className={INPUT_CLASS}
             />
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Unit
+              Satuan
             </label>
             <input
               required
               maxLength={24}
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
-              placeholder="min / kg"
+              placeholder="mnt / kg"
               className={INPUT_CLASS}
             />
           </div>
@@ -120,42 +120,42 @@ export function GrowthFormModal({
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-            Direction
+            Arah target
           </label>
           <select
             value={direction}
             onChange={(e) => setDirection(e.target.value as GrowthDirection)}
             className={INPUT_CLASS}
           >
-            <option value="UP">Higher is better (e.g. minutes, pages)</option>
-            <option value="DOWN">Lower is better (e.g. body weight)</option>
+            <option value="UP">Makin tinggi makin baik (menit, halaman)</option>
+            <option value="DOWN">Makin rendah makin baik (berat badan)</option>
           </select>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Start value (optional)
+              Nilai awal (opsional)
             </label>
             <input
               type="text"
               inputMode="decimal"
               value={startValue}
               onChange={(e) => setStartValue(sanitizeDecimalInput(e.target.value))}
-              placeholder="e.g. 78"
+              placeholder="mis. 78"
               className={`num ${INPUT_CLASS}`}
             />
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-              Target value (optional)
+              Nilai target (opsional)
             </label>
             <input
               type="text"
               inputMode="decimal"
               value={targetValue}
               onChange={(e) => setTargetValue(sanitizeDecimalInput(e.target.value))}
-              placeholder="e.g. 30"
+              placeholder="mis. 30"
               className={`num ${INPUT_CLASS}`}
             />
           </div>
@@ -163,7 +163,7 @@ export function GrowthFormModal({
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-            Linked routine (optional)
+            Tautkan ke rutinitas (opsional)
           </label>
           <select
             value={linkedQuestId}
@@ -174,7 +174,7 @@ export function GrowthFormModal({
             }}
             className={INPUT_CLASS}
           >
-            <option value="">None</option>
+            <option value="">Tidak ada</option>
             {routineOptions.map((q) => (
               <option key={q.id} value={q.id}>
                 {q.title}
@@ -193,33 +193,32 @@ export function GrowthFormModal({
             />
             <span>
               <strong className="font-medium text-[var(--text)]">
-                Auto-log focus minutes
+                Catat menit fokus otomatis
               </strong>
               <br />
-              Automatically add completed Focus Timer minutes for this linked
-              routine to today&apos;s entry.
+              Otomatis menambah durasi timer fokus yang selesai ke catatan hari ini.
             </span>
           </label>
         )}
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-[var(--text)]">
-            Description (optional)
+            Deskripsi (opsional)
           </label>
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. Step up from 15 → 20 → 30 min"
+            placeholder="mis. Bertahap 15 → 20 → 30 mnt"
             className={INPUT_CLASS}
           />
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            Batal
           </Button>
           <Button type="submit" disabled={isPending}>
-            {initialMetric ? "Save changes" : "Save metric"}
+            {initialMetric ? "Simpan" : "Tambah target"}
           </Button>
         </div>
       </form>

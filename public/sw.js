@@ -1,4 +1,4 @@
-const CACHE_NAME = "questlog-shell-v5";
+const CACHE_NAME = "questlog-shell-v6";
 const SHELL_URLS = [
   "/",
   "/quests",
@@ -9,7 +9,6 @@ const SHELL_URLS = [
   "/finance/debts",
   "/finance/categories",
   "/finance/reports",
-  "/finance/lifetime",
   "/settings",
   "/manifest.webmanifest",
 ];
@@ -81,7 +80,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "QuestLog", body: "You have a quest update.", url: "/" };
+  let data = { title: "QuestLog", body: "Ada pembaruan tugas hari ini.", url: "/" };
   try {
     if (event.data) {
       data = { ...data, ...event.data.json() };

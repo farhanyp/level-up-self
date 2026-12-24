@@ -28,7 +28,7 @@ export function DebtPartyFormModal({
     e.preventDefault();
     setError(null);
     if (!name.trim()) {
-      setError("Name is required.");
+      setError("Nama wajib diisi.");
       return;
     }
 
@@ -48,38 +48,49 @@ export function DebtPartyFormModal({
         }
         onClose();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to save person.");
+        setError(err instanceof Error ? err.message : "Gagal menyimpan data.");
       }
     });
   };
 
   return (
     <Modal
-      title={initialParty ? "Edit person" : "Add person / entity"}
+      title={initialParty ? "Ubah data orang" : "Tambah orang / pihak"}
+      subtitle={
+        initialParty
+          ? `Catatan terhubung: ${initialParty.entryCount} entri`
+          : "Catat pihak untuk melacak pinjaman dan pelunasan."
+      }
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <AlertBanner compact>{error}</AlertBanner>}
 
         <div>
-          <label
-            htmlFor={`${formId}-name`}
-            className="mb-1.5 block text-sm font-medium text-[var(--text)]"
-          >
-            Name
-          </label>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              htmlFor={`${formId}-name`}
+              className="text-sm font-medium text-[var(--text)]"
+            >
+              Nama
+            </label>
+            <span className="num text-xs text-[var(--faint)]">
+              {name.length}/60
+            </span>
+          </div>
           <input
             id={`${formId}-name`}
             name="name"
             type="text"
             required
+            autoFocus
             maxLength={60}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
               if (error) setError(null);
             }}
-            placeholder="e.g. Budi, Adik, Kantor"
+            placeholder="mis. Budi, Adik, Kantor"
             enterKeyHint="next"
             className={INPUT_CLASS}
           />
@@ -90,7 +101,7 @@ export function DebtPartyFormModal({
             htmlFor={`${formId}-note`}
             className="mb-1.5 block text-sm font-medium text-[var(--text)]"
           >
-            Note (optional)
+            Catatan <span className="font-normal text-[var(--faint)]">(opsional)</span>
           </label>
           <input
             id={`${formId}-note`}
@@ -99,18 +110,22 @@ export function DebtPartyFormModal({
             maxLength={200}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. Teman kantor, BCA 123456"
+            placeholder="mis. Teman kantor, BCA 123456"
             enterKeyHint="done"
             className={INPUT_CLASS}
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2 border-t border-[var(--rule)] pt-4">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            Batal
           </Button>
           <Button type="submit" disabled={isPending}>
-            {initialParty ? "Save changes" : "Add person"}
+            {isPending
+              ? "Menyimpan..."
+              : initialParty
+                ? "Simpan perubahan"
+                : "Tambah orang"}
           </Button>
         </div>
       </form>

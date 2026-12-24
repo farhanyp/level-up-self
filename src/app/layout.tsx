@@ -11,9 +11,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "QuestLog — Discipline Quest Tracker",
+  title: "QuestLog — Catatan Disiplin & Keuangan",
   description:
-    "Multi-frequency discipline quest board, progress summary, and real-time focus timer.",
+    "Catatan tugas harian, statistik progres, timer fokus, keuangan pribadi, dan daya tahan waktu hidup.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -34,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} dark`}>
+    <html lang="id" className={`${inter.variable} dark`}>
       <body className="min-h-screen bg-[var(--ground)] text-[var(--text)] antialiased">
         <PwaRegister />
         {children}

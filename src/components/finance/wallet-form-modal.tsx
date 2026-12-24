@@ -81,14 +81,14 @@ export function WalletFormModal({
         }
         onClose();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to save wallet.");
+        setError(err instanceof Error ? err.message : "Gagal menyimpan dompet.");
       }
     });
   };
 
   return (
     <Modal
-      title={initialWallet ? "Edit wallet" : "New wallet"}
+      title={initialWallet ? "Ubah dompet" : "Dompet baru"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -100,7 +100,7 @@ export function WalletFormModal({
               htmlFor={`${formId}-name`}
               className="mb-1.5 block text-sm font-medium text-[var(--text)]"
             >
-              Wallet name
+              Nama dompet
             </label>
             <input
               id={`${formId}-name`}
@@ -109,7 +109,7 @@ export function WalletFormModal({
               maxLength={60}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Dompet Listrik"
+              placeholder="mis. Dompet Listrik"
               className={INPUT_CLASS}
             />
           </div>
@@ -118,7 +118,7 @@ export function WalletFormModal({
               htmlFor={`${formId}-type`}
               className="mb-1.5 block text-sm font-medium text-[var(--text)]"
             >
-              Type
+              Jenis
             </label>
             <select
               id={`${formId}-type`}
@@ -142,7 +142,7 @@ export function WalletFormModal({
               htmlFor={`${formId}-initial`}
               className="mb-1.5 block text-sm font-medium text-[var(--text)]"
             >
-              Initial balance (Rp)
+              Saldo awal (Rp)
             </label>
             <RupiahInput
               id={`${formId}-initial`}
@@ -156,7 +156,7 @@ export function WalletFormModal({
               id={`${formId}-initial-preview`}
               className="num mt-1 block text-xs text-[var(--faint)]"
             >
-              {formatRupiah(parsedInitial)} · 0 allowed, add via Income
+              {formatRupiah(parsedInitial)} · boleh 0
             </span>
           </div>
           <div>
@@ -164,7 +164,7 @@ export function WalletFormModal({
               htmlFor={`${formId}-min`}
               className="mb-1.5 block text-sm font-medium text-[var(--text)]"
             >
-              Minimum balance (Rp)
+              Saldo minimum (Rp)
             </label>
             <RupiahInput
               id={`${formId}-min`}
@@ -178,7 +178,7 @@ export function WalletFormModal({
               id={`${formId}-min-hint`}
               className="num mt-1 block text-xs text-[var(--faint)]"
             >
-              Hold {formatRupiah(parsedMin)}
+              Tahan {formatRupiah(parsedMin)}
             </span>
           </div>
         </div>
@@ -188,14 +188,14 @@ export function WalletFormModal({
             htmlFor={`${formId}-target`}
             className="mb-1.5 block text-sm font-medium text-[var(--text)]"
           >
-            Monthly spending target (optional, Rp)
+            Batas belanja bulanan (opsional, Rp)
           </label>
           <RupiahInput
             id={`${formId}-target`}
             name="monthlyTarget"
             value={monthlyTarget}
             onValueChange={setMonthlyTarget}
-            placeholder="e.g. 500.000"
+            placeholder="mis. 500.000"
           />
         </div>
 
@@ -204,7 +204,7 @@ export function WalletFormModal({
             htmlFor={`${formId}-desc`}
             className="mb-1.5 block text-sm font-medium text-[var(--text)]"
           >
-            Description (optional)
+            Keterangan (opsional)
           </label>
           <input
             id={`${formId}-desc`}
@@ -212,7 +212,7 @@ export function WalletFormModal({
             maxLength={200}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. Token PLN & tagihan air"
+            placeholder="mis. Token PLN & air"
             className={INPUT_CLASS}
           />
         </div>
@@ -229,11 +229,10 @@ export function WalletFormModal({
             />
             <label htmlFor={`${formId}-locked`} className="cursor-pointer">
               <strong className="font-medium text-[var(--text)]">
-                Lock wallet (block outflows)
+                Kunci dompet (tahan dana keluar)
               </strong>
               <span className="mt-0.5 block">
-                Prevents expenses and outgoing transfers while still allowing
-                deposits and incoming transfers.
+                Mencegah pengeluaran &amp; transfer keluar, tapi tetap bisa terima dana masuk.
               </span>
             </label>
           </div>
@@ -249,10 +248,10 @@ export function WalletFormModal({
             />
             <label htmlFor={`${formId}-include`} className="cursor-pointer">
               <strong className="font-medium text-[var(--text)]">
-                Include in total balance
+                Hitung ke total saldo
               </strong>
               <span className="mt-0.5 block">
-                Uncheck for separated savings or entrusted funds.
+                Matikan untuk tabungan terpisah atau uang titipan.
               </span>
             </label>
           </div>
@@ -260,10 +259,10 @@ export function WalletFormModal({
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            Batal
           </Button>
           <Button type="submit" disabled={isPending}>
-            {initialWallet ? "Save changes" : "Create wallet"}
+            {initialWallet ? "Simpan" : "Buat dompet"}
           </Button>
         </div>
       </form>
