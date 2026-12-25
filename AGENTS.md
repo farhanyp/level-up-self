@@ -11,7 +11,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 # QuestLog — Agent Instructions & Project Guide
 
 ## 1. Project Overview
-**QuestLog** is a **Discipline, Routine, Growth & Personal Finance Tracker** built with the `true-black-flat` dark design system ([doc/DESIGN-SYSTEM.md](doc/DESIGN-SYSTEM.md)).
+**QuestLog** is a **Discipline, Routine, Growth, Personal Finance & Math Drill Tracker** built with the `true-black-flat` dark design system ([doc/DESIGN-SYSTEM.md](doc/DESIGN-SYSTEM.md)).
 - **Core features:**
   - **Discipline & Routine (`/`, `/quests`):** Multi-frequency quests (`DAILY`, `EVERY_N_DAYS`, `WEEKLY`, `MONTHLY`, `YEARLY`) categorized into `BASELINE` vs `DISCIPLINE` (`QuestCategory`), live daily progress, `DAILY CLEAR`, streak calculation, and Rest Day protection.
   - **Growth Metrics:** Numeric metrics (`GrowthMetric`, `GrowthLog`, `GrowthDirection`: `UP` | `DOWN`) with optional `startValue`/`targetValue`, trend stats (`IMPROVING`, `PLATEAU`, `REGRESSING`, `INSUFFICIENT`), optional routine quest linking (`linkedQuestId`), and `autoLogFocus` (auto-increments today's log when a linked Focus Timer session completes).
@@ -21,8 +21,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
     - Dynamic `Wallet` (`CASH`, `BANK`, `E_WALLET`, `BUDGET_ENVELOPE`, `SAVINGS`) with `initialBalance` (may be `0`), Minimum Balance hold (`minBalance`), Lock Wallet (`isLocked`, blocks outflows while allowing inflows), optional `monthlyTarget`, and `includeInTotal`.
     - Transactions (`FinanceTransaction`: `INCOME` | `EXPENSE` | `TRANSFER`) with dynamic `FinanceCategory` (`INCOME` | `EXPENSE`), optional `feeAmount`, optional atomic **auto-cover transfers** (`linkedExpenseId`, `onDelete: Cascade`), and **non-destructive delete** (`onDelete: SetNull` + `*NameSnapshot` columns preserve history).
     - **Debts (`/finance/debts`):** `DebtParty` & `DebtEntry` (`ADD` | `REPAY`) track **your own debts (payable)** independently of wallet/cashflow totals, optionally linked 1-to-1 to transactions (`transactionId @unique`, `onDelete: Cascade`).
+  - **Math Practice (`/math`):** Mental arithmetic muscle-memory drill (`ADD`, `SUB`, `MUL`, `DIV`, `MIXED`) with base `1–10`, focus templates (`1..10` with full 10-question unique shuffled deck), right operand digits (`1` or `2`; approachable exact `DIV`), auto-advance input with touch numpad + physical keyboard, and per-case persistence (`MathSession` & `MathAttempt`) for accuracy, speed, weak spots, and retry-wrong drills.
   - **Focus Timer & Realtime (`/ws`):** Server-authoritative timer via WebSocket (`server.ts` + `src/lib/ws-hub.ts`), cross-device sync, Web Audio ticks/chimes (`src/lib/focus-audio.ts`), and persistent state across routes via React 19 `<Activity />`.
-  - **PWA & Web Push:** Native `src/app/manifest.ts`, custom `public/sw.js` (cache `questlog-shell-v6`, registered in production only), and VAPID Web Push (`web-push` — focus completion & 2-hours-before-reset reminder).
+  - **PWA & Web Push:** Native `src/app/manifest.ts`, custom `public/sw.js` (cache `questlog-shell-v7`, registered in production only), and VAPID Web Push (`web-push` — focus completion & 2-hours-before-reset reminder).
 - **Explicit boundaries:**
   - **No Coins/Points/Reward Shop.**
   - **Single-Owner (Superadmin) Mode:** No `role`/`permission` tables. Public signup closes automatically once the first user exists unless `ALLOW_PUBLIC_SIGNUP="true"`.
@@ -48,16 +49,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ├── Dockerfile                        # Multi-stage node:24-alpine running `prisma db push && tsx server.ts`
 ├── doc/                              # PRD, schema analysis, and design-system docs
 ├── prisma/
-│   ├── schema.prisma                 # 16 models (4 Better Auth + 7 Discipline/Focus/Push + 5 Finance/Debt)
+│   ├── schema.prisma                 # 18 models (4 Better Auth + 7 Discipline/Focus/Push + 5 Finance/Debt + 2 Math)
 │   └── seed.ts                       # Seeds single superadmin account from .env
 ├── public/
-│   ├── sw.js                         # App shell cache (questlog-shell-v6) + Web Push + notificationclick
+│   ├── sw.js                         # App shell cache (questlog-shell-v7) + Web Push + notificationclick
 │   └── icons/                        # Maskable PWA SVG icons (192x192, 512x512)
 └── src/
     ├── proxy.ts                      # Next.js 16 server-boundary auth guard
     ├── actions/                      # Thin Server Actions (auth via requireUser, Zod, service, updateTag)
     │   ├── finance-actions.ts
     │   ├── growth-actions.ts
+    │   ├── math-actions.ts
     │   └── quest-actions.ts
     ├── app/
     │   ├── manifest.ts               # Web App Manifest
@@ -71,6 +73,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
     │       ├── page.tsx              # Daily Quest Board (/)
     │       ├── quests/page.tsx       # Manage Quests & Growth Metrics (/quests)
     │       ├── dashboard/page.tsx    # Analytics, Heatmap & Growth Dashboard (/dashboard)
+    │       ├── math/page.tsx         # Math Muscle Memory Drill & Analysis (/math)
     │       ├── settings/page.tsx     # Timezone, dailyResetHour & Web Push (/settings)
     │       └── finance/
     │           ├── page.tsx          # Finance Overview (/finance)
@@ -116,6 +119,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
     │   │       ├── auto-cover-section.tsx
     │   │       ├── debt-link-section.tsx
     │   │       └── wallet-fields.tsx
+    │   ├── math/                     # Math drill UI & per-case analysis
+    │   │   ├── math-attempt-list.tsx
+    │   │   ├── math-history-panel.tsx
+    │   │   ├── math-numpad.tsx
+    │   │   └── math-trainer.tsx
     │   ├── hud-shell.tsx             # Collapsible sidebar shell, mobile <dialog> drawer, <Activity /> Focus Timer
     │   ├── sidebar-nav.tsx           # NAV_GROUPS, BrandMark & SidebarNavContent
     │   ├── quest-board.tsx           # Daily banner, tabs, checklist & quick growth log
@@ -130,6 +138,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
     │   ├── finance.repository.ts
     │   ├── focus.repository.ts
     │   ├── growth.repository.ts
+    │   ├── math.repository.ts
     │   ├── push.repository.ts
     │   ├── quest.repository.ts
     │   ├── summary.repository.ts
@@ -144,6 +153,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
     │   │   └── transaction.service.ts # Transaction CRUD, auto-cover helper, Overview & Reports DTOs
     │   ├── focus.service.ts
     │   ├── growth.service.ts
+    │   ├── math.service.ts
     │   ├── quest.service.ts
     │   └── summary.service.ts
     └── lib/
@@ -158,10 +168,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
         ├── quest-dates.ts (+ .test.ts)
         ├── analytics.ts (+ .test.ts)
         ├── finance-analytics.ts (+ .test.ts)
+        ├── math-engine.ts (+ .test.ts)
         ├── formatters.ts (+ .test.ts)
         ├── quest-schemas.ts
         ├── growth-schemas.ts
-        └── finance-schemas.ts        # Includes WALLET_TYPE_LABELS
+        ├── finance-schemas.ts        # Includes WALLET_TYPE_LABELS
+        └── math-schemas.ts
 ```
 
 ## 4. Architecture & Coding Rules
@@ -213,7 +225,7 @@ Maintain these boundaries for all new features and refactors:
 - **`DATABASE_URL` during build:** `src/lib/prisma.ts` throws at module load if `DATABASE_URL` is unset (the `Dockerfile` sets a placeholder `DATABASE_URL` during `npm run build`).
 - **Windows `npm start` script:** `package.json`'s `"start"` uses POSIX syntax (`NODE_ENV=production tsx server.ts`). On Windows PowerShell, run `$env:NODE_ENV="production"; npx tsx server.ts` instead.
 - **Prisma client generation:** `src/generated/prisma` is gitignored, so `npx tsc --noEmit` fails with `TS2307` until `npm run db:generate` is executed.
-- **Service Worker:** `public/sw.js` (`questlog-shell-v6`) precaches all app routes (including `/finance/debts`). `PwaRegister` registers it only in production and unregisters/clears `questlog-shell-*` caches in development to prevent stale Turbopack chunk errors.
+- **Service Worker:** `public/sw.js` (`questlog-shell-v7`) precaches all app routes (including `/finance/debts` and `/math`). `PwaRegister` registers it only in production and unregisters/clears `questlog-shell-*` caches in development to prevent stale Turbopack chunk errors.
 
 ## 7. Common Commands
 ```powershell

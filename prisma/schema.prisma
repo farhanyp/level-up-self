@@ -55,6 +55,19 @@ enum DebtEntryKind {
   REPAY
 }
 
+enum MathOperation {
+  ADD
+  SUB
+  MUL
+  DIV
+  MIXED
+}
+
+enum MathSessionMode {
+  COUNT
+  TIMED
+}
+
 model User {
   id             String   @id
   name           String
@@ -83,6 +96,8 @@ model User {
   financeTransactions FinanceTransaction[]
   debtParties         DebtParty[]
   debtEntries         DebtEntry[]
+  mathSessions        MathSession[]
+  mathAttempts        MathAttempt[]
 
   @@map("users")
 }
@@ -377,4 +392,48 @@ model DebtEntry {
   @@index([userId, partyId, activeDate])
   @@index([userId, activeDate])
   @@map("debt_entries")
+}
+
+model MathSession {
+  id            String          @id @default(cuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operation     MathOperation
+  focusNumber   Int?
+  rightDigits   Int             @default(1)
+  mode          MathSessionMode
+  targetValue   Int
+  totalAnswered Int
+  correctCount  Int
+  wrongCount    Int             @default(0)
+  durationMs    Int
+  avgMsPerItem  Int
+  activeDate    String
+  createdAt     DateTime        @default(now())
+
+  attempts MathAttempt[]
+
+  @@index([userId, activeDate])
+  @@index([userId, operation, rightDigits, focusNumber])
+  @@map("math_sessions")
+}
+
+model MathAttempt {
+  id            String        @id @default(cuid())
+  sessionId     String
+  session       MathSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operation     MathOperation
+  leftOperand   Int
+  rightOperand  Int
+  correctAnswer Int
+  userAnswer    Int
+  isCorrect     Boolean
+  responseMs    Int
+  createdAt     DateTime      @default(now())
+
+  @@index([userId, operation, isCorrect])
+  @@index([sessionId])
+  @@map("math_attempts")
 }

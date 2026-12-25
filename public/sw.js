@@ -1,4 +1,4 @@
-const CACHE_NAME = "questlog-shell-v6";
+const CACHE_NAME = "questlog-shell-v7";
 const SHELL_URLS = [
   "/",
   "/quests",
@@ -9,6 +9,7 @@ const SHELL_URLS = [
   "/finance/debts",
   "/finance/categories",
   "/finance/reports",
+  "/math",
   "/settings",
   "/manifest.webmanifest",
 ];

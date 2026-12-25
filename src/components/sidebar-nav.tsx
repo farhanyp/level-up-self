@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  Calculator,
   ChevronDown,
   ChevronRight,
   ListChecks,
@@ -70,6 +71,11 @@ export const NAV_GROUPS: NavGroup[] = [
         ],
       },
     ],
+  },
+  {
+    id: "practice",
+    label: "Latihan",
+    items: [{ href: "/math", label: "Matematika", icon: Calculator }],
   },
   {
     id: "system",

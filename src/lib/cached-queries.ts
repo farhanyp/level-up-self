@@ -23,6 +23,12 @@ import {
 } from "@/services/finance.service";
 import { getGrowthMetricsWithStats, type GrowthMetricDTO } from "@/services/growth.service";
 import {
+  getMathPageData,
+  type MathAttemptDTO,
+  type MathPageDTO,
+  type MathSessionDTO,
+} from "@/services/math.service";
+import {
   getManageQuestsData,
   getQuestBoardData,
   getSummaryAnalyticsData,
@@ -45,6 +51,9 @@ export type {
   FinanceTransactionsPageDTO,
   FinanceWalletsPageDTO,
   GrowthMetricDTO,
+  MathAttemptDTO,
+  MathPageDTO,
+  MathSessionDTO,
   QuestDTO,
   SummaryAnalyticsDTO,
   TransactionDebtDTO,
@@ -127,6 +136,15 @@ export async function getCachedFinanceDebts(
   "use cache";
   cacheTag(`finance-${userId}`);
   return getFinanceDebtsData(userId, activeDate);
+}
+
+export async function getCachedMathPageData(
+  userId: string,
+  activeDate: string
+) {
+  "use cache";
+  cacheTag(`math-${userId}`);
+  return getMathPageData(userId, activeDate);
 }
 
 export async function getCachedFinanceReports(
