@@ -1,5 +1,3 @@
-"use client";
-
 import {
   MATH_OPERATION_LABELS,
   type MathOperationValue,
@@ -16,8 +14,9 @@ export function MathGuideModal({
 }) {
   return (
     <Modal
-      title={`Panduan ${MATH_OPERATION_LABELS[operation]}`}
-      subtitle="Contoh umum (bukan jawaban soal aktif) · animasi langkah demi langkah."
+      title={`Cara mudah: ${MATH_OPERATION_LABELS[operation]}`}
+      subtitle="Pilih contoh soal di bawah lalu ikuti animasinya pelan-pelan."
+      size="lg"
       onClose={onClose}
     >
       <MathGuideSvg operation={operation} />

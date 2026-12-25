@@ -10,11 +10,13 @@ import { X } from "lucide-react";
 export function Modal({
   title,
   subtitle,
+  size = "md",
   onClose,
   children,
 }: {
   title: string;
   subtitle?: string;
+  size?: "md" | "lg";
   onClose: () => void;
   children: React.ReactNode;
 }) {
@@ -84,7 +86,9 @@ export function Modal({
       aria-labelledby={titleId}
       aria-describedby={subtitle ? subtitleId : undefined}
       {...({ closedby: "any" } as Record<string, string>)}
-      className="ql-modal m-auto mb-0 max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-[var(--control)] bg-[var(--surface)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl sm:mb-auto sm:max-h-[90dvh] sm:max-w-md sm:rounded-2xl sm:pb-5"
+      className={`ql-modal m-auto mb-0 max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-[var(--control)] bg-[var(--surface)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl sm:mb-auto sm:max-h-[90dvh] ${
+        size === "lg" ? "sm:max-w-lg" : "sm:max-w-md"
+      } sm:rounded-2xl sm:pb-5`}
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
