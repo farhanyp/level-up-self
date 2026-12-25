@@ -17,7 +17,7 @@ export function MathGuideModal({
   return (
     <Modal
       title={`Panduan ${MATH_OPERATION_LABELS[operation]}`}
-      subtitle="Contoh umum — bukan jawaban dari soal yang sedang aktif."
+      subtitle="Contoh umum (bukan jawaban soal aktif) · animasi langkah demi langkah."
       onClose={onClose}
     >
       <MathGuideSvg operation={operation} />
