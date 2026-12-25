@@ -61,6 +61,12 @@ enum MathOperation {
   MUL
   DIV
   MIXED
+  PERCENT
+  FRACTION
+  CONVERSION
+  ORDER
+  NEGATIVE
+  POWERS
 }
 
 enum MathSessionMode {
@@ -425,10 +431,16 @@ model MathAttempt {
   userId        String
   user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   operation     MathOperation
+  subOperation  String?
+  promptText    String?
   leftOperand   Int
+  leftDen       Int?
   rightOperand  Int
+  rightDen      Int?
   correctAnswer Int
+  correctDen    Int?
   userAnswer    Int
+  userDen       Int?
   isCorrect     Boolean
   responseMs    Int
   createdAt     DateTime      @default(now())

@@ -16,7 +16,7 @@ export function createMathSessionRecord(
 
 export function findRecentMathSessions(
   userId: string,
-  limit = 20,
+  limit = 25,
   db: DbClient = prisma
 ) {
   return db.mathSession.findMany({
@@ -31,7 +31,7 @@ export function findRecentMathSessions(
 
 export function findRecentMathAttempts(
   userId: string,
-  limit = 500,
+  limit = 600,
   db: DbClient = prisma
 ) {
   return db.mathAttempt.findMany({
@@ -40,9 +40,14 @@ export function findRecentMathAttempts(
     take: limit,
     select: {
       operation: true,
+      subOperation: true,
+      promptText: true,
       leftOperand: true,
+      leftDen: true,
       rightOperand: true,
+      rightDen: true,
       correctAnswer: true,
+      correctDen: true,
       isCorrect: true,
       responseMs: true,
     },

@@ -75,7 +75,19 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "practice",
     label: "Latihan",
-    items: [{ href: "/math", label: "Matematika", icon: Calculator }],
+    items: [
+      {
+        id: "math-menu",
+        href: "/math",
+        basePath: "/math",
+        label: "Matematika",
+        icon: Calculator,
+        children: [
+          { href: "/math", label: "Pilih Latihan" },
+          { href: "/math/history", label: "Riwayat" },
+        ],
+      },
+    ],
   },
   {
     id: "system",

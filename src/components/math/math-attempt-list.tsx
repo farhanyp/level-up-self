@@ -3,11 +3,11 @@
 import { useMemo, useState } from "react";
 import { ArrowDownWideNarrow, Check, ListOrdered, X } from "lucide-react";
 import {
-  formatMathExpression,
   formatSecondsShort,
   type MathAttemptRecord,
 } from "@/lib/math-engine";
 import { StatusPill } from "@/components/ui/status-pill";
+import { MathAnswer, MathPrompt } from "./math-fraction";
 
 type AttemptFilter = "ALL" | "WRONG";
 type AttemptSort = "SLOWEST" | "ORDER";
@@ -35,7 +35,9 @@ export function MathAttemptList({
   const displayed = useMemo(() => {
     const indexed = attempts.map((attempt, idx) => ({ attempt, idx }));
     const filtered =
-      filter === "WRONG" ? indexed.filter((item) => !item.attempt.isCorrect) : indexed;
+      filter === "WRONG"
+        ? indexed.filter((item) => !item.attempt.isCorrect)
+        : indexed;
     if (sortBy === "SLOWEST") {
       return [...filtered].sort(
         (a, b) => b.attempt.responseMs - a.attempt.responseMs || a.idx - b.idx
@@ -115,6 +117,7 @@ export function MathAttemptList({
         <ul className="divide-y divide-[var(--rule)] rounded-xl border border-[var(--border)] bg-[var(--ground)] px-3.5">
           {displayed.map(({ attempt: a, idx }) => {
             const isSlow = a.responseMs > slowThresholdMs;
+            const suffix = a.operation === "CONVERSION" ? "%" : undefined;
             return (
               <li
                 key={`${a.operation}-${a.leftOperand}-${a.rightOperand}-${idx}`}
@@ -133,27 +136,38 @@ export function MathAttemptList({
                     />
                   )}
                   <div className="min-w-0">
-                    <div className="num font-medium text-[var(--text)]">
-                      {formatMathExpression(
-                        a.operation,
-                        a.leftOperand,
-                        a.rightOperand
-                      )}{" "}
-                      <span className="text-[var(--faint)]">=</span>{" "}
-                      <span
+                    <div className="flex flex-wrap items-center gap-1.5 font-medium text-[var(--text)]">
+                      <MathPrompt
+                        operation={a.operation}
+                        leftOperand={a.leftOperand}
+                        rightOperand={a.rightOperand}
+                        subOperation={a.subOperation}
+                        promptText={a.promptText}
+                        leftDen={a.leftDen}
+                        rightDen={a.rightDen}
+                        size="sm"
+                      />
+                      <span className="text-[var(--faint)]">=</span>
+                      <MathAnswer
+                        value={a.correctAnswer}
+                        denominator={a.correctDen}
+                        suffix={suffix}
                         className={
                           a.isCorrect
                             ? "text-[var(--positive)]"
                             : "text-[var(--text)]"
                         }
-                      >
-                        {a.correctAnswer}
-                      </span>
+                      />
                     </div>
                     {!a.isCorrect && (
-                      <p className="num text-xs text-[var(--negative)]">
-                        Jawaban kamu: {a.userAnswer}
-                      </p>
+                      <div className="mt-0.5 flex items-center gap-1 text-xs text-[var(--negative)]">
+                        <span>Jawaban kamu:</span>
+                        <MathAnswer
+                          value={a.userAnswer}
+                          denominator={a.userDen}
+                          suffix={suffix}
+                        />
+                      </div>
                     )}
                   </div>
                 </div>

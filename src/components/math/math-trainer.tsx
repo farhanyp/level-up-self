@@ -1,21 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   CheckCircle2,
   Clock,
+  Info,
   Play,
   RotateCcw,
   Target,
   Zap,
 } from "lucide-react";
-import type { MathPageDTO } from "@/lib/cached-queries";
 import {
-  formatMathExpression,
   formatSecondsShort,
   formatTemplateLabel,
   generateMathQuestion,
   generateTemplateDeck,
+  KEY_PERCENTS,
   MATH_OPERATION_LABELS,
   MATH_OPERATION_SYMBOLS,
   summarizeSessionAttempts,
@@ -32,55 +34,81 @@ import { Button } from "@/components/ui/button";
 import { DividedKpiStrip } from "@/components/ui/divided-kpi-strip";
 import { StatusPill } from "@/components/ui/status-pill";
 import { MathAttemptList } from "./math-attempt-list";
-import { MathHistoryPanel } from "./math-history-panel";
+import { MathAnswer, MathPrompt } from "./math-fraction";
+import { MathGuideModal } from "./math-guide-modal";
 import { MathNumpad } from "./math-numpad";
 
 type Phase = "SETUP" | "PLAYING" | "RESULT";
-type FeedbackState = { kind: "CORRECT" | "WRONG"; answer: number } | null;
-
-const OP_OPTIONS: { key: MathOperationValue; label: string; symbol?: string }[] = [
-  { key: "ADD", label: "Tambah", symbol: "+" },
-  { key: "SUB", label: "Kurang", symbol: "−" },
-  { key: "MUL", label: "Kali", symbol: "×" },
-  { key: "DIV", label: "Bagi", symbol: "÷" },
-  { key: "MIXED", label: "Campuran" },
-];
+type FeedbackState = {
+  kind: "CORRECT" | "WRONG";
+  answer: number;
+  answerDen?: number | null;
+} | null;
 
 const FOCUS_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+const FRACTION_DENS = [2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
-export function MathTrainer({ data }: { data: MathPageDTO }) {
-  const [phase, setPhase] = useState<Phase>("SETUP");
-  const [operation, setOperation] = useState<MathOperationValue>("MUL");
+export function MathTrainer({
+  operation,
+  initialDeck,
+  weakMode = false,
+}: {
+  operation: MathOperationValue;
+  initialDeck?: MathQuestion[];
+  weakMode?: boolean;
+}) {
+  const [phase, setPhase] = useState<Phase>(
+    weakMode && initialDeck?.length ? "PLAYING" : "SETUP"
+  );
   const [focusNumber, setFocusNumber] = useState<number | null>(null);
   const [rightDigits, setRightDigits] = useState<MathRightDigits>(1);
+  const [subOperation, setSubOperation] = useState<BaseMathOperation | "MIXED">(
+    "MIXED"
+  );
+  const [powersMode, setPowersMode] = useState<"MIXED" | "SQ" | "SQRT">("MIXED");
   const [mode, setMode] = useState<MathSessionModeValue>("COUNT");
   const [targetCount, setTargetCount] = useState<number>(10);
   const [targetSeconds, setTargetSeconds] = useState<number>(60);
 
-  // Active session state
-  const [activeDeck, setActiveDeck] = useState<MathQuestion[] | null>(null);
+  // Drill state
+  const [activeDeck, setActiveDeck] = useState<MathQuestion[] | null>(
+    weakMode && initialDeck?.length ? initialDeck : null
+  );
   const [deckIndex, setDeckIndex] = useState(0);
   const [currentQuestion, setCurrentQuestion] = useState<MathQuestion | null>(
-    null
+    weakMode && initialDeck?.length ? initialDeck[0] : null
   );
   const [inputVal, setInputVal] = useState("");
+  const [denVal, setDenVal] = useState("");
+  const [fracPart, setFracPart] = useState<"NUM" | "DEN">("NUM");
   const [attempts, setAttempts] = useState<MathAttemptRecord[]>([]);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [liveStatusMsg, setLiveStatusMsg] = useState("");
   const [remainingSec, setRemainingSec] = useState(60);
   const [sessionDurationMs, setSessionDurationMs] = useState(0);
-  const [isRetryRun, setIsRetryRun] = useState(false);
+  const [isRetryRun, setIsRetryRun] = useState(Boolean(weakMode));
+
+  // Visual Guide modal (pauses timers cleanly when open)
+  const [guideOpen, setGuideOpen] = useState(false);
 
   // Persistence state
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedOk, setSavedOk] = useState(false);
 
-  const sessionStartRef = useRef(0);
-  const questionStartRef = useRef(0);
+  const sessionStartRef = useRef(Date.now());
+  const questionStartRef = useRef(Date.now());
+  const pauseStartedRef = useRef<number | null>(null);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lockedRef = useRef(false);
   const attemptsRef = useRef<MathAttemptRecord[]>([]);
+
+  const isBasicOp =
+    operation === "ADD" ||
+    operation === "SUB" ||
+    operation === "MUL" ||
+    operation === "DIV" ||
+    operation === "MIXED";
 
   const clearFeedbackTimer = useCallback(() => {
     if (feedbackTimerRef.current) {
@@ -89,9 +117,24 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
     }
   }, []);
 
-  useEffect(() => {
-    return () => clearFeedbackTimer();
-  }, [clearFeedbackTimer]);
+  useEffect(() => () => clearFeedbackTimer(), [clearFeedbackTimer]);
+
+  const openGuide = useCallback(() => {
+    if (phase === "PLAYING" && pauseStartedRef.current === null) {
+      pauseStartedRef.current = Date.now();
+    }
+    setGuideOpen(true);
+  }, [phase]);
+
+  const closeGuide = useCallback(() => {
+    setGuideOpen(false);
+    if (pauseStartedRef.current !== null) {
+      const pausedMs = Date.now() - pauseStartedRef.current;
+      sessionStartRef.current += pausedMs;
+      questionStartRef.current += pausedMs;
+      pauseStartedRef.current = null;
+    }
+  }, []);
 
   const persistSession = useCallback(
     async (
@@ -135,7 +178,10 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
     (finalAttempts: MathAttemptRecord[]) => {
       clearFeedbackTimer();
       lockedRef.current = true;
-      const elapsed = Math.max(0, Math.round(Date.now() - sessionStartRef.current));
+      const elapsed = Math.max(
+        0,
+        Math.round(Date.now() - sessionStartRef.current)
+      );
       setSessionDurationMs(elapsed);
       setAttempts(finalAttempts);
       attemptsRef.current = finalAttempts;
@@ -175,9 +221,12 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
     (customDeck?: MathQuestion[]) => {
       clearFeedbackTimer();
       lockedRef.current = false;
+      pauseStartedRef.current = null;
       attemptsRef.current = [];
       setAttempts([]);
       setInputVal("");
+      setDenVal("");
+      setFracPart("NUM");
       setFeedback(null);
       setLiveStatusMsg("");
       setSaveError(null);
@@ -199,9 +248,10 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
 
       setIsRetryRun(false);
       const canUseFullTableDeck =
+        isBasicOp &&
+        operation !== "MIXED" &&
         mode === "COUNT" &&
         targetCount === 10 &&
-        operation !== "MIXED" &&
         focusNumber !== null &&
         rightDigits === 1;
 
@@ -217,7 +267,13 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
         setActiveDeck(null);
         setDeckIndex(0);
         setCurrentQuestion(
-          generateMathQuestion({ operation, focusNumber, rightDigits })
+          generateMathQuestion({
+            operation,
+            focusNumber,
+            rightDigits,
+            subOperation,
+            powersMode,
+          })
         );
       }
 
@@ -227,20 +283,27 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
     [
       clearFeedbackTimer,
       focusNumber,
+      isBasicOp,
       mode,
       operation,
+      powersMode,
       rightDigits,
+      subOperation,
       targetCount,
       targetSeconds,
     ]
   );
 
-  // Countdown timer for TIMED mode
+  // Countdown timer for TIMED mode (respects pause when Guide modal is open)
   useEffect(() => {
-    if (phase !== "PLAYING" || mode !== "TIMED" || isRetryRun) return;
+    if (phase !== "PLAYING" || mode !== "TIMED" || isRetryRun || guideOpen) {
+      return;
+    }
 
     const id = setInterval(() => {
-      const elapsedSec = Math.floor((Date.now() - sessionStartRef.current) / 1000);
+      const elapsedSec = Math.floor(
+        (Date.now() - sessionStartRef.current) / 1000
+      );
       const left = Math.max(0, targetSeconds - elapsedSec);
       setRemainingSec(left);
       if (left <= 0) {
@@ -250,27 +313,40 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
     }, 200);
 
     return () => clearInterval(id);
-  }, [finishSession, isRetryRun, mode, phase, targetSeconds]);
+  }, [finishSession, guideOpen, isRetryRun, mode, phase, targetSeconds]);
 
   const recordAndAdvance = useCallback(
-    (rawAnswer: string, q: MathQuestion) => {
-      if (lockedRef.current) return;
-      const numeric = Number(rawAnswer);
-      if (!Number.isFinite(numeric)) return;
+    (rawNum: string, rawDen: string, q: MathQuestion) => {
+      if (lockedRef.current || !rawNum.trim() || rawNum === "−" || rawNum === "-") {
+        return;
+      }
+      const userAnswer = Number(rawNum.replace("−", "-"));
+      if (!Number.isFinite(userAnswer)) return;
+
+      const isFrac = q.operation === "FRACTION";
+      const userDen = isFrac ? Math.max(1, Number(rawDen) || 1) : null;
 
       lockedRef.current = true;
       const responseMs = Math.max(
         50,
         Math.round(Date.now() - questionStartRef.current)
       );
-      const isCorrect = numeric === q.correctAnswer;
+      const isCorrect = isFrac
+        ? userAnswer === q.correctAnswer && userDen === (q.correctDen ?? 1)
+        : userAnswer === q.correctAnswer;
 
       const record: MathAttemptRecord = {
         operation: q.operation,
+        subOperation: q.subOperation ?? null,
+        promptText: q.promptText ?? null,
         leftOperand: q.leftOperand,
+        leftDen: q.leftDen ?? null,
         rightOperand: q.rightOperand,
+        rightDen: q.rightDen ?? null,
         correctAnswer: q.correctAnswer,
-        userAnswer: numeric,
+        correctDen: q.correctDen ?? null,
+        userAnswer,
+        userDen,
         isCorrect,
         responseMs,
       };
@@ -282,15 +358,20 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
       setFeedback({
         kind: isCorrect ? "CORRECT" : "WRONG",
         answer: q.correctAnswer,
+        answerDen: q.correctDen ?? null,
       });
       setLiveStatusMsg(
-        isCorrect ? "Benar" : `Salah, jawaban ${q.correctAnswer}`
+        isCorrect
+          ? "Benar"
+          : `Salah, jawaban ${q.correctDen && q.correctDen > 1 ? `${q.correctAnswer} per ${q.correctDen}` : q.correctAnswer}`
       );
 
-      const delay = isCorrect ? 140 : 480;
+      const delay = isCorrect ? 140 : 540;
       feedbackTimerRef.current = setTimeout(() => {
         setFeedback(null);
         setInputVal("");
+        setDenVal("");
+        setFracPart("NUM");
 
         if (activeDeck) {
           const nextIdx = deckIndex + 1;
@@ -300,13 +381,17 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
           }
           setDeckIndex(nextIdx);
           setCurrentQuestion(activeDeck[nextIdx]);
-        } else if (!isRetryRun && mode === "COUNT" && nextAttempts.length >= targetCount) {
+        } else if (
+          !isRetryRun &&
+          mode === "COUNT" &&
+          nextAttempts.length >= targetCount
+        ) {
           finishSession(nextAttempts);
           return;
         } else {
           setCurrentQuestion(
             generateMathQuestion(
-              { operation, focusNumber, rightDigits },
+              { operation, focusNumber, rightDigits, subOperation, powersMode },
               { avoidKey: q.key }
             )
           );
@@ -324,46 +409,82 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
       isRetryRun,
       mode,
       operation,
+      powersMode,
       rightDigits,
+      subOperation,
       targetCount,
     ]
   );
 
   const handleDigit = useCallback(
     (digit: string) => {
-      if (phase !== "PLAYING" || !currentQuestion || lockedRef.current) return;
-      const expectedLen = String(currentQuestion.correctAnswer).length;
-      if (inputVal.length >= expectedLen) return;
+      if (
+        phase !== "PLAYING" ||
+        !currentQuestion ||
+        lockedRef.current ||
+        guideOpen
+      ) {
+        return;
+      }
 
+      if (currentQuestion.operation === "FRACTION") {
+        if (fracPart === "NUM") {
+          if (inputVal.length < 4) setInputVal((p) => `${p}${digit}`);
+        } else if (denVal.length < 4) {
+          setDenVal((p) => `${p}${digit}`);
+        }
+        return;
+      }
+
+      const expectedStr = String(currentQuestion.correctAnswer).replace("-", "−");
+      if (inputVal.length >= expectedStr.length) return;
       const next = `${inputVal}${digit}`;
       setInputVal(next);
 
-      if (next.length === expectedLen) {
-        recordAndAdvance(next, currentQuestion);
+      if (next.length === expectedStr.length) {
+        recordAndAdvance(next, "", currentQuestion);
       }
     },
-    [currentQuestion, inputVal, phase, recordAndAdvance]
+    [currentQuestion, denVal.length, fracPart, guideOpen, inputVal, phase, recordAndAdvance]
   );
 
   const handleBackspace = useCallback(() => {
-    if (phase !== "PLAYING" || lockedRef.current) return;
+    if (phase !== "PLAYING" || lockedRef.current || guideOpen) return;
+    if (currentQuestion?.operation === "FRACTION" && fracPart === "DEN") {
+      if (denVal.length > 0) setDenVal((p) => p.slice(0, -1));
+      else setFracPart("NUM");
+      return;
+    }
     setInputVal((prev) => prev.slice(0, -1));
-  }, [phase]);
+  }, [currentQuestion?.operation, denVal.length, fracPart, guideOpen, phase]);
 
-  const handleClear = useCallback(() => {
-    if (phase !== "PLAYING" || lockedRef.current) return;
-    setInputVal("");
-  }, [phase]);
+  const handleToggleMinus = useCallback(() => {
+    if (phase !== "PLAYING" || lockedRef.current || guideOpen) return;
+    setInputVal((prev) => (prev.startsWith("−") ? prev.slice(1) : `−${prev}`));
+  }, [guideOpen, phase]);
 
-  // Physical keyboard support during PLAYING phase
+  const handleSwitchFracPart = useCallback(() => {
+    if (phase !== "PLAYING" || lockedRef.current || guideOpen) return;
+    setFracPart((prev) => (prev === "NUM" ? "DEN" : "NUM"));
+  }, [guideOpen, phase]);
+
+  // Physical keyboard support (disabled while Guide modal is open)
   useEffect(() => {
-    if (phase !== "PLAYING") return;
+    if (phase !== "PLAYING" || guideOpen) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key >= "0" && e.key <= "9") {
         e.preventDefault();
         handleDigit(e.key);
+      } else if (e.key === "-") {
+        e.preventDefault();
+        if (currentQuestion?.operation === "NEGATIVE") handleToggleMinus();
+      } else if (e.key === "/" || e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (currentQuestion?.operation === "FRACTION") {
+          e.preventDefault();
+          handleSwitchFracPart();
+        }
       } else if (e.key === "Backspace") {
         e.preventDefault();
         handleBackspace();
@@ -373,7 +494,7 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
         else setPhase("SETUP");
       } else if (e.key === "Enter" && currentQuestion && inputVal.length > 0) {
         e.preventDefault();
-        recordAndAdvance(inputVal, currentQuestion);
+        recordAndAdvance(inputVal, denVal, currentQuestion);
       }
     };
 
@@ -381,9 +502,13 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     currentQuestion,
+    denVal,
     finishSession,
+    guideOpen,
     handleBackspace,
     handleDigit,
+    handleSwitchFracPart,
+    handleToggleMinus,
     inputVal,
     phase,
     recordAndAdvance,
@@ -394,43 +519,28 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
     [attempts, sessionDurationMs]
   );
 
-  const wrongQuestions = useMemo(
+  const wrongQuestions: MathQuestion[] = useMemo(
     () =>
       attempts
         .filter((a) => !a.isCorrect)
         .map((a) => ({
-          key: `${a.operation}:${a.leftOperand}:${a.rightOperand}`,
+          key: `${a.operation}:${a.promptText ?? `${a.leftOperand}/${a.leftDen ?? 1}:${a.rightOperand}/${a.rightDen ?? 1}`}`,
           operation: a.operation,
+          subOperation: a.subOperation ?? null,
+          promptText: a.promptText ?? null,
           leftOperand: a.leftOperand,
+          leftDen: a.leftDen ?? null,
           rightOperand: a.rightOperand,
+          rightDen: a.rightDen ?? null,
           correctAnswer: a.correctAnswer,
+          correctDen: a.correctDen ?? null,
         })),
     [attempts]
   );
 
-  const examplePreview = useMemo(() => {
-    const f = focusNumber ?? 7;
-    if (operation === "MIXED") {
-      return rightDigits === 1
-        ? `Campuran +, −, ×, ÷ (${focusNumber ? `fokus ${f}` : "1–10"})`
-        : `Campuran +, −, × (10–99) & ÷ ringan`;
-    }
-    if (operation === "ADD") {
-      return rightDigits === 1 ? `Contoh: ${f} + 4 = ${f + 4}` : `Contoh: ${f} + 35 = ${f + 35}`;
-    }
-    if (operation === "SUB") {
-      return rightDigits === 1 ? `Contoh: ${f + 5} − ${f} = 5` : `Contoh: 42 − ${f} = ${42 - f}`;
-    }
-    if (operation === "MUL") {
-      return rightDigits === 1 ? `Contoh: ${f} × 6 = ${f * 6}` : `Contoh: ${f} × 24 = ${f * 24}`;
-    }
-    return rightDigits === 1
-      ? `Contoh: ${f * 4} ÷ ${f} = 4`
-      : `Contoh: ${f * 12} ÷ ${f} = 12 (hasil bulat ringan)`;
-  }, [focusNumber, operation, rightDigits]);
-
   // ── PLAYING VIEW ───────────────────────────────────────────────────────
   if (phase === "PLAYING" && currentQuestion) {
+    const isFrac = currentQuestion.operation === "FRACTION";
     const totalTarget = activeDeck
       ? activeDeck.length
       : mode === "COUNT"
@@ -445,28 +555,38 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
 
     return (
       <div className="mx-auto max-w-lg space-y-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <StatusPill tone="neutral">
-              {isRetryRun
-                ? "Ulangi salah"
-                : formatTemplateLabel(operation, focusNumber, rightDigits)}
-            </StatusPill>
+        <div className="flex items-center justify-between gap-2">
+          <StatusPill tone="neutral">
+            {isRetryRun
+              ? "Latih ulang"
+              : MATH_OPERATION_LABELS[currentQuestion.operation]}
+          </StatusPill>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={openGuide}
+              aria-label="Panduan cara menghitung (jeda waktu)"
+              title="Panduan visual (jeda timer)"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] text-[var(--muted)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
+            >
+              <Info aria-hidden="true" className="h-4 w-4" />
+            </button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                if (attemptsRef.current.length > 0) {
+                  finishSession(attemptsRef.current);
+                } else {
+                  setPhase("SETUP");
+                }
+              }}
+              className="h-8 px-3 text-xs"
+            >
+              Selesai
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              if (attemptsRef.current.length > 0) {
-                finishSession(attemptsRef.current);
-              } else {
-                setPhase("SETUP");
-              }
-            }}
-            className="h-8 px-3 text-xs"
-          >
-            Selesai
-          </Button>
         </div>
 
         <div className="space-y-2">
@@ -498,36 +618,102 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
           />
         </div>
 
-        {/* Drill Card */}
-        <div className="space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-8 text-center">
-          <div
-            aria-label={`${currentQuestion.leftOperand} ${MATH_OPERATION_LABELS[currentQuestion.operation]} ${currentQuestion.rightOperand}`}
-            className="num text-5xl font-semibold tracking-tight text-[var(--text)] sm:text-6xl"
-          >
-            {formatMathExpression(
-              currentQuestion.operation,
-              currentQuestion.leftOperand,
-              currentQuestion.rightOperand
-            )}
+        <div className="space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-7 text-center">
+          <div className="flex min-h-20 items-center justify-center text-5xl font-semibold tracking-tight text-[var(--text)] sm:text-6xl">
+            <MathPrompt
+              operation={currentQuestion.operation}
+              leftOperand={currentQuestion.leftOperand}
+              rightOperand={currentQuestion.rightOperand}
+              subOperation={currentQuestion.subOperation}
+              promptText={currentQuestion.promptText}
+              leftDen={currentQuestion.leftDen}
+              rightDen={currentQuestion.rightDen}
+              size="lg"
+            />
           </div>
 
-          <div
-            className={`num mx-auto flex min-h-14 w-full max-w-xs items-center justify-center rounded-xl border text-3xl font-medium transition-colors ${
-              feedback?.kind === "CORRECT"
-                ? "border-[var(--positive)] bg-[var(--pill-positive-bg)] text-[var(--pill-positive-ink)]"
-                : feedback?.kind === "WRONG"
-                  ? "border-[var(--negative)] bg-[var(--pill-negative-bg)] text-[var(--pill-negative-ink)]"
-                  : "border-[var(--control)] bg-[var(--ground)] text-[var(--text)]"
-            }`}
-          >
-            {feedback?.kind === "WRONG"
-              ? `${inputVal} → ${feedback.answer}`
-              : inputVal || (
-                  <span className="text-sm font-normal text-[var(--faint)]">
-                    Ketik jawaban
-                  </span>
+          {isFrac ? (
+            <div className="flex flex-col items-center gap-2">
+              <div
+                className={`inline-flex flex-col items-center rounded-xl border px-5 py-3 transition-colors ${
+                  feedback?.kind === "CORRECT"
+                    ? "border-[var(--positive)] bg-[var(--pill-positive-bg)] text-[var(--pill-positive-ink)]"
+                    : feedback?.kind === "WRONG"
+                      ? "border-[var(--negative)] bg-[var(--pill-negative-bg)] text-[var(--pill-negative-ink)]"
+                      : "border-[var(--control)] bg-[var(--ground)] text-[var(--text)]"
+                }`}
+              >
+                {feedback?.kind === "WRONG" ? (
+                  <div className="flex items-center gap-3 text-base">
+                    <MathAnswer
+                      value={Number(inputVal) || 0}
+                      denominator={Number(denVal) || 1}
+                    />
+                    <span>→</span>
+                    <MathAnswer
+                      value={feedback.answer}
+                      denominator={feedback.answerDen}
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setFracPart("NUM")}
+                      className={`num min-h-10 min-w-16 rounded-md px-3 text-2xl font-medium ${
+                        fracPart === "NUM"
+                          ? "bg-[var(--raised)] text-[var(--text)]"
+                          : "text-[var(--muted)]"
+                      }`}
+                    >
+                      {inputVal || "?"}
+                    </button>
+                    <span className="my-1.5 h-0.5 w-20 bg-[var(--text)]" />
+                    <button
+                      type="button"
+                      onClick={() => setFracPart("DEN")}
+                      className={`num min-h-10 min-w-16 rounded-md px-3 text-2xl font-medium ${
+                        fracPart === "DEN"
+                          ? "bg-[var(--raised)] text-[var(--text)]"
+                          : "text-[var(--muted)]"
+                      }`}
+                    >
+                      {denVal || "1"}
+                    </button>
+                  </>
                 )}
-          </div>
+              </div>
+              <p className="text-xs text-[var(--faint)]">
+                Sederhanakan jika bisa. Ketuk / untuk pindah atas &amp; bawah.
+              </p>
+            </div>
+          ) : (
+            <div
+              className={`num mx-auto flex min-h-14 w-full max-w-xs items-center justify-center rounded-xl border text-3xl font-medium transition-colors ${
+                feedback?.kind === "CORRECT"
+                  ? "border-[var(--positive)] bg-[var(--pill-positive-bg)] text-[var(--pill-positive-ink)]"
+                  : feedback?.kind === "WRONG"
+                    ? "border-[var(--negative)] bg-[var(--pill-negative-bg)] text-[var(--pill-negative-ink)]"
+                    : "border-[var(--control)] bg-[var(--ground)] text-[var(--text)]"
+              }`}
+            >
+              {feedback?.kind === "WRONG" ? (
+                <span>
+                  {inputVal} → {String(feedback.answer).replace(/-/g, "−")}
+                  {currentQuestion.operation === "CONVERSION" ? "%" : ""}
+                </span>
+              ) : inputVal ? (
+                <span>
+                  {inputVal}
+                  {currentQuestion.operation === "CONVERSION" ? "%" : ""}
+                </span>
+              ) : (
+                <span className="text-sm font-normal text-[var(--faint)]">
+                  Ketik jawaban
+                </span>
+              )}
+            </div>
+          )}
 
           <p role="status" aria-live="polite" className="sr-only">
             {liveStatusMsg}
@@ -535,15 +721,34 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
 
           <MathNumpad
             disabled={Boolean(feedback)}
+            showMinus={currentQuestion.operation === "NEGATIVE"}
+            fractionMode={isFrac}
+            canSubmit={inputVal.length > 0}
             onDigit={handleDigit}
             onBackspace={handleBackspace}
-            onClear={handleClear}
+            onClear={() => {
+              setInputVal("");
+              setDenVal("");
+              setFracPart("NUM");
+            }}
+            onToggleMinus={handleToggleMinus}
+            onSwitchFractionPart={handleSwitchFracPart}
+            onSubmit={() => recordAndAdvance(inputVal, denVal, currentQuestion)}
           />
         </div>
 
         <p className="text-center text-xs text-[var(--faint)]">
-          Langsung lanjut otomatis saat digit lengkap · Esc untuk selesai
+          {guideOpen
+            ? "Timer dijeda sementara panduan terbuka"
+            : "Tekan ikon (i) kapan saja untuk melihat panduan umum · Esc untuk selesai"}
         </p>
+
+        {guideOpen && (
+          <MathGuideModal
+            operation={currentQuestion.operation}
+            onClose={closeGuide}
+          />
+        )}
       </div>
     );
   }
@@ -552,8 +757,15 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
   if (phase === "RESULT") {
     return (
       <div className="space-y-4 sm:space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
+            <Link
+              href="/math"
+              className="mb-1 inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--text)]"
+            >
+              <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>Semua kategori</span>
+            </Link>
             <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
               Hasil latihan
             </h1>
@@ -649,286 +861,351 @@ export function MathTrainer({ data }: { data: MathPageDTO }) {
         />
 
         <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-[var(--text)]">
               Analisis per soal
             </h2>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setPhase("SETUP")}
-              className="h-8 px-2.5 text-xs"
-            >
-              Ubah pengaturan
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={openGuide}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border)] px-3 text-xs font-medium text-[var(--muted)] hover:bg-[var(--raised)] hover:text-[var(--text)]"
+              >
+                <Info aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>Panduan</span>
+              </button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setPhase("SETUP")}
+                className="h-8 px-2.5 text-xs"
+              >
+                Ubah pengaturan
+              </Button>
+            </div>
           </div>
           <MathAttemptList attempts={attempts} />
         </section>
+
+        {guideOpen && (
+          <MathGuideModal operation={operation} onClose={closeGuide} />
+        )}
       </div>
     );
   }
 
   // ── SETUP VIEW ─────────────────────────────────────────────────────────
-  const isFullTableReady =
-    mode === "COUNT" &&
-    targetCount === 10 &&
-    operation !== "MIXED" &&
-    focusNumber !== null &&
-    rightDigits === 1;
-
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
-          Latihan Matematika
-        </h1>
-        <p className="mt-0.5 text-xs text-[var(--muted)]">
-          Bangun refleks hitung cepat 1–10 dengan template fokus &amp; analisis per soal.
-        </p>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <Link
+            href="/math"
+            className="mb-1 inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--text)]"
+          >
+            <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+            <span>Semua kategori</span>
+          </Link>
+          <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
+            {MATH_OPERATION_LABELS[operation]}
+          </h1>
+        </div>
+
+        <button
+          type="button"
+          onClick={openGuide}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--control)] px-3.5 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
+        >
+          <Info aria-hidden="true" className="h-4 w-4" />
+          <span>Panduan</span>
+        </button>
       </div>
 
-      <DividedKpiStrip
-        items={[
-          {
-            label: "Total sesi",
-            value: String(data.totalSessions),
-            subline:
-              data.totalAttempts > 0 ? `${data.totalAttempts} soal` : undefined,
-            icon: Target,
-          },
-          {
-            label: "Akurasi",
-            value:
-              data.totalAttempts > 0 ? `${data.overallAccuracyPct}%` : "—",
-            icon: CheckCircle2,
-            tone:
-              data.totalAttempts === 0
-                ? "default"
-                : data.overallAccuracyPct >= 90
-                  ? "positive"
-                  : data.overallAccuracyPct >= 70
-                    ? "warning"
-                    : "negative",
-          },
-          {
-            label: "Rata-rata",
-            value:
-              data.totalAttempts > 0
-                ? formatSecondsShort(data.overallAvgMs)
-                : "—",
-            subline: "per soal",
-            icon: Clock,
-          },
-          {
-            label: "Rekor cepat",
-            value:
-              data.bestAvgMs !== null
-                ? formatSecondsShort(data.bestAvgMs)
-                : "—",
-            subline: data.bestAvgMs !== null ? "akurasi ≥ 80%" : undefined,
-            icon: Zap,
-          },
-        ]}
-      />
-
-      {/* Setup Card */}
       <section className="space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-        {/* Operation */}
-        <div className="space-y-2">
-          <h2 className="text-xs font-medium text-[var(--muted)]">Operasi</h2>
-          <div
-            role="group"
-            aria-label="Pilih operasi matematika"
-            className="grid grid-cols-3 gap-1.5 sm:grid-cols-5"
-          >
-            {OP_OPTIONS.map((opt) => {
-              const active = operation === opt.key;
-              return (
+        {/* Basic ops: Template focus 1..10 & right digits */}
+        {isBasicOp && (
+          <>
+            <div className="space-y-2">
+              <h2 className="text-xs font-medium text-[var(--muted)]">
+                Template angka fokus
+              </h2>
+              <div
+                role="group"
+                aria-label="Pilih template angka fokus"
+                className="flex flex-wrap gap-1.5"
+              >
                 <button
-                  key={opt.key}
                   type="button"
-                  aria-pressed={active}
-                  onClick={() => setOperation(opt.key)}
-                  className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors sm:text-sm ${
-                    active
+                  aria-pressed={focusNumber === null}
+                  onClick={() => setFocusNumber(null)}
+                  className={`inline-flex min-h-9 items-center rounded-lg border px-3 text-xs font-medium transition-colors ${
+                    focusNumber === null
                       ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
                       : "border-[var(--border)] bg-[var(--ground)] text-[var(--muted)] hover:text-[var(--text)]"
                   }`}
                 >
-                  {opt.symbol && (
-                    <span className="text-[var(--faint)]">{opt.symbol}</span>
-                  )}
-                  <span>{opt.label}</span>
+                  Acak (1–10)
                 </button>
-              );
-            })}
-          </div>
-        </div>
+                {FOCUS_NUMBERS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={focusNumber === n}
+                    onClick={() => setFocusNumber(n)}
+                    className={`num inline-flex min-h-9 min-w-10 items-center justify-center rounded-lg border px-2 text-xs font-medium transition-colors ${
+                      focusNumber === n
+                        ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
+                        : "border-[var(--border)] bg-[var(--ground)] text-[var(--muted)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {operation !== "MIXED"
+                      ? `${MATH_OPERATION_SYMBOLS[operation]}${n}`
+                      : n}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        {/* Template Focus Number */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-medium text-[var(--muted)]">
-              Template angka fokus
-            </h2>
-            <span className="num text-xs text-[var(--faint)]">
-              {examplePreview}
-            </span>
-          </div>
-          <div
-            role="group"
-            aria-label="Pilih template angka fokus"
-            className="flex flex-wrap gap-1.5"
-          >
-            <button
-              type="button"
-              aria-pressed={focusNumber === null}
-              onClick={() => setFocusNumber(null)}
-              className={`inline-flex min-h-9 items-center rounded-lg border px-3 text-xs font-medium transition-colors ${
-                focusNumber === null
-                  ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
-                  : "border-[var(--border)] bg-[var(--ground)] text-[var(--muted)] hover:text-[var(--text)]"
-              }`}
-            >
-              Acak (1–10)
-            </button>
-            {FOCUS_NUMBERS.map((n) => {
-              const active = focusNumber === n;
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setFocusNumber(n)}
-                  className={`num inline-flex min-h-9 min-w-10 items-center justify-center rounded-lg border px-2 text-xs font-medium transition-colors ${
-                    active
-                      ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
-                      : "border-[var(--border)] bg-[var(--ground)] text-[var(--muted)] hover:text-[var(--text)]"
-                  }`}
-                >
-                  {operation !== "MIXED"
-                    ? `${MATH_OPERATION_SYMBOLS[operation]}${n}`
-                    : n}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+            <div className="space-y-2">
+              <h2 className="text-xs font-medium text-[var(--muted)]">
+                Bilangan kedua
+              </h2>
+              <div
+                role="group"
+                aria-label="Pilih jumlah digit bilangan kedua"
+                className="grid grid-cols-2 gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--ground)] p-1"
+              >
+                {(
+                  [
+                    { val: 1, label: "1 digit (1–10)" },
+                    { val: 2, label: "2 digit" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.val}
+                    type="button"
+                    aria-pressed={rightDigits === opt.val}
+                    onClick={() => setRightDigits(opt.val)}
+                    className={`h-9 rounded-md border text-xs font-medium transition-colors ${
+                      rightDigits === opt.val
+                        ? "border-[var(--control)] bg-[var(--raised)] text-[var(--text)]"
+                        : "border-transparent text-[var(--muted)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
 
-        {/* Right Digits + Session Mode */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {/* Percent focus */}
+        {operation === "PERCENT" && (
           <div className="space-y-2">
             <h2 className="text-xs font-medium text-[var(--muted)]">
-              Bilangan kedua
+              Fokus persen
             </h2>
-            <div
-              role="group"
-              aria-label="Pilih jumlah digit bilangan kedua"
-              className="grid grid-cols-2 gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--ground)] p-1"
-            >
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                aria-pressed={focusNumber === null}
+                onClick={() => setFocusNumber(null)}
+                className={`min-h-9 rounded-lg border px-3 text-xs font-medium ${
+                  focusNumber === null
+                    ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
+                    : "border-[var(--border)] bg-[var(--ground)] text-[var(--muted)]"
+                }`}
+              >
+                Acak
+              </button>
+              {KEY_PERCENTS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={focusNumber === p}
+                  onClick={() => setFocusNumber(p)}
+                  className={`num min-h-9 rounded-lg border px-3 text-xs font-medium ${
+                    focusNumber === p
+                      ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
+                      : "border-[var(--border)] bg-[var(--ground)] text-[var(--muted)]"
+                  }`}
+                >
+                  {p}%
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Fraction / Negative sub-operation */}
+        {(operation === "FRACTION" || operation === "NEGATIVE") && (
+          <div className="space-y-2">
+            <h2 className="text-xs font-medium text-[var(--muted)]">
+              Operasi
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              {(operation === "FRACTION"
+                ? (["MIXED", "ADD", "SUB", "MUL", "DIV"] as const)
+                : (["MIXED", "ADD", "SUB", "MUL"] as const)
+              ).map((sub) => (
+                <button
+                  key={sub}
+                  type="button"
+                  aria-pressed={subOperation === sub}
+                  onClick={() => setSubOperation(sub)}
+                  className={`min-h-9 rounded-lg border px-3 text-xs font-medium ${
+                    subOperation === sub
+                      ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
+                      : "border-[var(--border)] bg-[var(--ground)] text-[var(--muted)]"
+                  }`}
+                >
+                  {sub === "MIXED" ? "Campuran" : MATH_OPERATION_LABELS[sub]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Fraction denominator focus */}
+        {operation === "FRACTION" && (
+          <div className="space-y-2">
+            <h2 className="text-xs font-medium text-[var(--muted)]">
+              Fokus penyebut kiri
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                aria-pressed={focusNumber === null}
+                onClick={() => setFocusNumber(null)}
+                className={`min-h-9 rounded-lg border px-3 text-xs font-medium ${
+                  focusNumber === null
+                    ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
+                    : "border-[var(--border)] bg-[var(--ground)] text-[var(--muted)]"
+                }`}
+              >
+                Acak
+              </button>
+              {FRACTION_DENS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={focusNumber === d}
+                  onClick={() => setFocusNumber(d)}
+                  className={`num min-h-9 rounded-lg border px-3 text-xs font-medium ${
+                    focusNumber === d
+                      ? "border-[var(--text)] bg-[var(--raised)] text-[var(--text)]"
+                      : "border-[var(--border)] bg-[var(--ground)] text-[var(--muted)]"
+                  }`}
+                >
+                  /{d}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Powers mode */}
+        {operation === "POWERS" && (
+          <div className="space-y-2">
+            <h2 className="text-xs font-medium text-[var(--muted)]">
+              Fokus pangkat / akar
+            </h2>
+            <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--ground)] p-1">
               {(
                 [
-                  { val: 1, label: "1 digit (1–10)" },
-                  { val: 2, label: "2 digit" },
+                  { key: "MIXED", label: "Campuran" },
+                  { key: "SQ", label: "Pangkat (n²)" },
+                  { key: "SQRT", label: "Akar (√n)" },
                 ] as const
               ).map((opt) => (
                 <button
-                  key={opt.val}
+                  key={opt.key}
                   type="button"
-                  aria-pressed={rightDigits === opt.val}
-                  onClick={() => setRightDigits(opt.val)}
-                  className={`h-9 rounded-md border text-xs font-medium transition-colors ${
-                    rightDigits === opt.val
+                  aria-pressed={powersMode === opt.key}
+                  onClick={() => setPowersMode(opt.key)}
+                  className={`h-9 rounded-md border text-xs font-medium ${
+                    powersMode === opt.key
                       ? "border-[var(--control)] bg-[var(--raised)] text-[var(--text)]"
-                      : "border-transparent text-[var(--muted)] hover:text-[var(--text)]"
+                      : "border-transparent text-[var(--muted)]"
                   }`}
                 >
                   {opt.label}
                 </button>
               ))}
             </div>
-            {rightDigits === 2 && operation === "DIV" && (
-              <p className="text-xs text-[var(--faint)]">
-                Pembagian 2 digit memakai hasil bulat ringan (2–15) agar tetap ramah refleks.
-              </p>
-            )}
           </div>
+        )}
 
-          <div className="space-y-2">
-            <h2 className="text-xs font-medium text-[var(--muted)]">
-              Target sesi
-            </h2>
-            <div
-              role="group"
-              aria-label="Pilih target sesi latihan"
-              className="grid grid-cols-3 gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--ground)] p-1"
+        {/* Session target */}
+        <div className="space-y-2">
+          <h2 className="text-xs font-medium text-[var(--muted)]">
+            Target sesi
+          </h2>
+          <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--ground)] p-1">
+            <button
+              type="button"
+              aria-pressed={mode === "COUNT" && targetCount === 10}
+              onClick={() => {
+                setMode("COUNT");
+                setTargetCount(10);
+              }}
+              className={`h-9 rounded-md border text-xs font-medium ${
+                mode === "COUNT" && targetCount === 10
+                  ? "border-[var(--control)] bg-[var(--raised)] text-[var(--text)]"
+                  : "border-transparent text-[var(--muted)]"
+              }`}
             >
-              <button
-                type="button"
-                aria-pressed={mode === "COUNT" && targetCount === 10}
-                onClick={() => {
-                  setMode("COUNT");
-                  setTargetCount(10);
-                }}
-                className={`h-9 rounded-md border text-xs font-medium transition-colors ${
-                  mode === "COUNT" && targetCount === 10
-                    ? "border-[var(--control)] bg-[var(--raised)] text-[var(--text)]"
-                    : "border-transparent text-[var(--muted)] hover:text-[var(--text)]"
-                }`}
-              >
-                10 soal
-              </button>
-              <button
-                type="button"
-                aria-pressed={mode === "COUNT" && targetCount === 20}
-                onClick={() => {
-                  setMode("COUNT");
-                  setTargetCount(20);
-                }}
-                className={`h-9 rounded-md border text-xs font-medium transition-colors ${
-                  mode === "COUNT" && targetCount === 20
-                    ? "border-[var(--control)] bg-[var(--raised)] text-[var(--text)]"
-                    : "border-transparent text-[var(--muted)] hover:text-[var(--text)]"
-                }`}
-              >
-                20 soal
-              </button>
-              <button
-                type="button"
-                aria-pressed={mode === "TIMED"}
-                onClick={() => {
-                  setMode("TIMED");
-                  setTargetSeconds(60);
-                }}
-                className={`h-9 rounded-md border text-xs font-medium transition-colors ${
-                  mode === "TIMED"
-                    ? "border-[var(--control)] bg-[var(--raised)] text-[var(--text)]"
-                    : "border-transparent text-[var(--muted)] hover:text-[var(--text)]"
-                }`}
-              >
-                60 detik
-              </button>
-            </div>
-            {isFullTableReady && (
-              <p className="text-xs text-[var(--muted)]">
-                Mode tabel penuh: 10 soal unik diacak tanpa pengulangan.
-              </p>
-            )}
+              10 soal
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === "COUNT" && targetCount === 20}
+              onClick={() => {
+                setMode("COUNT");
+                setTargetCount(20);
+              }}
+              className={`h-9 rounded-md border text-xs font-medium ${
+                mode === "COUNT" && targetCount === 20
+                  ? "border-[var(--control)] bg-[var(--raised)] text-[var(--text)]"
+                  : "border-transparent text-[var(--muted)]"
+              }`}
+            >
+              20 soal
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === "TIMED"}
+              onClick={() => {
+                setMode("TIMED");
+                setTargetSeconds(60);
+              }}
+              className={`h-9 rounded-md border text-xs font-medium ${
+                mode === "TIMED"
+                  ? "border-[var(--control)] bg-[var(--raised)] text-[var(--text)]"
+                  : "border-transparent text-[var(--muted)]"
+              }`}
+            >
+              60 detik
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-end border-t border-[var(--rule)] pt-4">
-          <Button type="button" onClick={() => startSession()} className="h-10 px-6">
+        <div className="flex justify-end border-t border-[var(--rule)] pt-4">
+          <Button
+            type="button"
+            onClick={() => startSession()}
+            className="h-10 px-6"
+          >
             <Play aria-hidden="true" className="h-4 w-4" />
             <span>Mulai latihan</span>
           </Button>
         </div>
       </section>
 
-      <MathHistoryPanel
-        data={data}
-        onPracticeWeakSpots={(questions) => startSession(questions)}
-      />
+      {guideOpen && (
+        <MathGuideModal operation={operation} onClose={closeGuide} />
+      )}
     </div>
   );
 }

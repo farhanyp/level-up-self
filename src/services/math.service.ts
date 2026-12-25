@@ -1,9 +1,9 @@
 import {
-  computeExpectedAnswer,
   computeOperationStats,
   computeWeakSpots,
   summarizeSessionAttempts,
-  type BaseMathOperation,
+  verifyAttemptServerSide,
+  type MathAttemptOperation,
   type MathAttemptRecord,
   type MathOperationStat,
   type MathOperationValue,
@@ -79,11 +79,17 @@ function toSessionDTO(
     createdAtIso: row.createdAt.toISOString(),
     attempts: row.attempts.map((a) => ({
       id: a.id,
-      operation: a.operation as BaseMathOperation,
+      operation: a.operation as MathAttemptOperation,
+      subOperation: a.subOperation,
+      promptText: a.promptText,
       leftOperand: a.leftOperand,
+      leftDen: a.leftDen,
       rightOperand: a.rightOperand,
+      rightDen: a.rightDen,
       correctAnswer: a.correctAnswer,
+      correctDen: a.correctDen,
       userAnswer: a.userAnswer,
+      userDen: a.userDen,
       isCorrect: a.isCorrect,
       responseMs: a.responseMs,
     })),
@@ -92,7 +98,7 @@ function toSessionDTO(
 
 /**
  * Persists a finished drill session and every individual attempt (case)
- * after recomputing `correctAnswer` and `isCorrect` server-side for integrity.
+ * after verifying answers server-side.
  */
 export async function saveMathSession(
   userId: string,
@@ -106,18 +112,20 @@ export async function saveMathSession(
   );
 
   const normalizedAttempts: MathAttemptRecord[] = data.attempts.map((a) => {
-    const expected = computeExpectedAnswer(
-      a.operation,
-      a.leftOperand,
-      a.rightOperand
-    );
+    const verified = verifyAttemptServerSide(a);
     return {
       operation: a.operation,
+      subOperation: a.subOperation ?? null,
+      promptText: a.promptText ?? null,
       leftOperand: a.leftOperand,
+      leftDen: a.leftDen ?? null,
       rightOperand: a.rightOperand,
-      correctAnswer: expected,
+      rightDen: a.rightDen ?? null,
+      correctAnswer: verified.correctAnswer,
+      correctDen: verified.correctDen,
       userAnswer: a.userAnswer,
-      isCorrect: a.userAnswer === expected,
+      userDen: a.userDen ?? null,
+      isCorrect: verified.isCorrect,
       responseMs: a.responseMs,
     };
   });
@@ -141,10 +149,16 @@ export async function saveMathSession(
       create: normalizedAttempts.map((a) => ({
         userId,
         operation: a.operation,
+        subOperation: a.subOperation ?? null,
+        promptText: a.promptText ?? null,
         leftOperand: a.leftOperand,
+        leftDen: a.leftDen ?? null,
         rightOperand: a.rightOperand,
+        rightDen: a.rightDen ?? null,
         correctAnswer: a.correctAnswer,
+        correctDen: a.correctDen ?? null,
         userAnswer: a.userAnswer,
+        userDen: a.userDen ?? null,
         isCorrect: a.isCorrect,
         responseMs: a.responseMs,
       })),
@@ -163,15 +177,20 @@ export async function getMathPageData(
   activeDate: string
 ): Promise<MathPageDTO> {
   const [sessionRows, attemptRows] = await Promise.all([
-    findRecentMathSessions(userId, 20),
-    findRecentMathAttempts(userId, 500),
+    findRecentMathSessions(userId, 25),
+    findRecentMathAttempts(userId, 600),
   ]);
 
   const typedAttempts = attemptRows.map((a) => ({
-    operation: a.operation as BaseMathOperation,
+    operation: a.operation as MathAttemptOperation,
+    subOperation: a.subOperation,
+    promptText: a.promptText,
     leftOperand: a.leftOperand,
+    leftDen: a.leftDen,
     rightOperand: a.rightOperand,
+    rightDen: a.rightDen,
     correctAnswer: a.correctAnswer,
+    correctDen: a.correctDen,
     isCorrect: a.isCorrect,
     responseMs: a.responseMs,
   }));
@@ -198,7 +217,7 @@ export async function getMathPageData(
     overallAvgMs: totalAttempts > 0 ? Math.round(totalMs / totalAttempts) : 0,
     bestAvgMs,
     operationStats: computeOperationStats(typedAttempts),
-    weakSpots: computeWeakSpots(typedAttempts, 6),
+    weakSpots: computeWeakSpots(typedAttempts, 8),
     sessions,
   };
 }

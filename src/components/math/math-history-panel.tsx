@@ -1,20 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Calculator, History, RotateCcw } from "lucide-react";
+import { ArrowLeft, Calculator, History, RotateCcw } from "lucide-react";
 import type { MathPageDTO, MathSessionDTO } from "@/lib/cached-queries";
 import {
-  formatMathExpression,
   formatSecondsShort,
   formatTemplateLabel,
   MATH_OPERATION_LABELS,
-  MATH_OPERATION_SYMBOLS,
-  type MathQuestion,
-  type MathWeakSpot,
 } from "@/lib/math-engine";
 import { deleteMathSessionAction } from "@/actions/math-actions";
 import { AlertBanner } from "@/components/ui/alert-banner";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmDeleteButton } from "@/components/ui/row-actions";
@@ -22,21 +18,16 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { UnderlineTabs, type TabOption } from "@/components/ui/underline-tabs";
 import { useAsyncAction } from "@/components/ui/use-async-action";
 import { MathAttemptList } from "./math-attempt-list";
+import { MathAnswer, MathPrompt } from "./math-fraction";
 
 type HistoryTab = "ANALYSIS" | "HISTORY";
 
 const TABS: TabOption<HistoryTab>[] = [
-  { key: "ANALYSIS", label: "Analisis & titik lemah" },
+  { key: "ANALYSIS", label: "Performa & titik lemah" },
   { key: "HISTORY", label: "Riwayat sesi" },
 ];
 
-export function MathHistoryPanel({
-  data,
-  onPracticeWeakSpots,
-}: {
-  data: MathPageDTO;
-  onPracticeWeakSpots: (questions: MathQuestion[]) => void;
-}) {
+export function MathHistoryPanel({ data }: { data: MathPageDTO }) {
   const [tab, setTab] = useState<HistoryTab>("ANALYSIS");
   const [selectedSession, setSelectedSession] = useState<MathSessionDTO | null>(
     null
@@ -44,19 +35,21 @@ export function MathHistoryPanel({
   const { error, confirmDeleteId, setConfirmDeleteId, isPending, runAction } =
     useAsyncAction("Gagal menghapus sesi.");
 
-  const handleDrillWeakSpots = (spots: MathWeakSpot[]) => {
-    const questions: MathQuestion[] = spots.map((s) => ({
-      key: s.key,
-      operation: s.operation,
-      leftOperand: s.leftOperand,
-      rightOperand: s.rightOperand,
-      correctAnswer: s.correctAnswer,
-    }));
-    onPracticeWeakSpots(questions);
-  };
-
   return (
-    <section className="space-y-4">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="space-y-1">
+        <Link
+          href="/math"
+          className="inline-flex items-center gap-1 text-xs text-[var(--muted)] transition-colors hover:text-[var(--text)]"
+        >
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>Semua kategori</span>
+        </Link>
+        <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">
+          Analisis &amp; Riwayat
+        </h1>
+      </div>
+
       <UnderlineTabs
         tabs={TABS}
         active={tab}
@@ -68,15 +61,14 @@ export function MathHistoryPanel({
 
       {tab === "ANALYSIS" && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* Per-Operation Breakdown */}
           <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
             <h2 className="text-sm font-semibold text-[var(--text)]">
-              Performa per operasi
+              Performa per kategori
             </h2>
 
             {data.totalAttempts === 0 ? (
               <p className="text-xs text-[var(--faint)]">
-                Selesaikan satu sesi latihan untuk melihat akurasi dan kecepatan tiap operasi.
+                Selesaikan satu sesi latihan untuk melihat akurasi dan kecepatan tiap kategori.
               </p>
             ) : (
               <ul className="space-y-3">
@@ -84,9 +76,6 @@ export function MathHistoryPanel({
                   <li key={stat.operation} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-medium text-[var(--text)]">
-                        <span className="mr-1.5 text-[var(--faint)]">
-                          {MATH_OPERATION_SYMBOLS[stat.operation]}
-                        </span>
                         {MATH_OPERATION_LABELS[stat.operation]}
                       </span>
                       <span className="num text-[var(--muted)]">
@@ -113,29 +102,26 @@ export function MathHistoryPanel({
             )}
           </div>
 
-          {/* Weak Spots */}
           <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-[var(--text)]">
                 Soal paling sering salah
               </h2>
               {data.weakSpots.length > 0 && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => handleDrillWeakSpots(data.weakSpots)}
-                  className="h-8 px-3 text-xs"
+                <Link
+                  href="/math/weak"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--control)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
                 >
                   <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
                   <span>Latih ulang</span>
-                </Button>
+                </Link>
               )}
             </div>
 
             {data.weakSpots.length === 0 ? (
               <p className="text-xs text-[var(--faint)]">
                 {data.totalAttempts > 0
-                  ? "Belum ada titik lemah yang tercatat — pertahankan!"
+                  ? "Belum ada titik lemah yang tercatat. Pertahankan!"
                   : "Soal yang sempat salah akan muncul di sini untuk dilatih ulang."}
               </p>
             ) : (
@@ -143,18 +129,28 @@ export function MathHistoryPanel({
                 {data.weakSpots.map((spot) => (
                   <li
                     key={spot.key}
-                    className="flex items-center justify-between gap-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-3 py-2.5 text-xs"
                   >
                     <div className="min-w-0">
-                      <span className="num text-sm font-medium text-[var(--text)]">
-                        {formatMathExpression(
-                          spot.operation,
-                          spot.leftOperand,
-                          spot.rightOperand
-                        )}{" "}
-                        = {spot.correctAnswer}
-                      </span>
-                      <p className="num text-[var(--faint)]">
+                      <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-[var(--text)]">
+                        <MathPrompt
+                          operation={spot.operation}
+                          leftOperand={spot.leftOperand}
+                          rightOperand={spot.rightOperand}
+                          subOperation={spot.subOperation}
+                          promptText={spot.promptText}
+                          leftDen={spot.leftDen}
+                          rightDen={spot.rightDen}
+                          size="sm"
+                        />
+                        <span className="text-[var(--faint)]">=</span>
+                        <MathAnswer
+                          value={spot.correctAnswer}
+                          denominator={spot.correctDen}
+                          suffix={spot.operation === "CONVERSION" ? "%" : undefined}
+                        />
+                      </div>
+                      <p className="num mt-0.5 text-[var(--faint)]">
                         Salah {spot.wrongCount}/{spot.attempts} ·{" "}
                         {formatSecondsShort(spot.avgMs)}
                       </p>
@@ -272,6 +268,6 @@ export function MathHistoryPanel({
           </div>
         </Modal>
       )}
-    </section>
+    </div>
   );
 }

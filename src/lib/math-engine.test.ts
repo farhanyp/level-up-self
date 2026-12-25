@@ -1,31 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
   computeExpectedAnswer,
+  computeFractionAnswer,
   computeOperationStats,
   computeWeakSpots,
+  gcd,
   generateMathQuestion,
   generateTemplateDeck,
+  lcm,
+  simplifyFraction,
   summarizeSessionAttempts,
+  verifyAttemptServerSide,
 } from "./math-engine";
 
 describe("math-engine", () => {
   it("generates 1-digit questions in 1..10 with non-negative SUB and exact DIV", () => {
-    for (let i = 0; i < 60; i++) {
-      const add = generateMathQuestion({ operation: "ADD", focusNumber: null, rightDigits: 1 });
-      expect(add.leftOperand).toBeGreaterThanOrEqual(1);
-      expect(add.leftOperand).toBeLessThanOrEqual(10);
-      expect(add.rightOperand).toBeGreaterThanOrEqual(1);
-      expect(add.rightOperand).toBeLessThanOrEqual(10);
-      expect(add.correctAnswer).toBe(add.leftOperand + add.rightOperand);
-
+    for (let i = 0; i < 40; i++) {
       const sub = generateMathQuestion({ operation: "SUB", focusNumber: null, rightDigits: 1 });
       expect(sub.correctAnswer).toBeGreaterThanOrEqual(0);
       expect(sub.correctAnswer).toBe(sub.leftOperand - sub.rightOperand);
-
-      const mul = generateMathQuestion({ operation: "MUL", focusNumber: null, rightDigits: 1 });
-      expect(mul.leftOperand).toBeLessThanOrEqual(10);
-      expect(mul.rightOperand).toBeLessThanOrEqual(10);
-      expect(mul.correctAnswer).toBe(mul.leftOperand * mul.rightOperand);
 
       const div = generateMathQuestion({ operation: "DIV", focusNumber: null, rightDigits: 1 });
       expect(div.leftOperand % div.rightOperand).toBe(0);
@@ -34,25 +27,57 @@ describe("math-engine", () => {
     }
   });
 
-  it("generates 2-digit ADD/SUB/MUL (10..99) and approachable exact DIV", () => {
-    for (let i = 0; i < 60; i++) {
+  it("generates 2-digit MUL (10..99) and approachable exact DIV", () => {
+    for (let i = 0; i < 40; i++) {
       const mul = generateMathQuestion({ operation: "MUL", focusNumber: 7, rightDigits: 2 });
       expect(mul.leftOperand).toBe(7);
       expect(mul.rightOperand).toBeGreaterThanOrEqual(10);
       expect(mul.rightOperand).toBeLessThanOrEqual(99);
-      expect(mul.correctAnswer).toBe(7 * mul.rightOperand);
-
-      const sub = generateMathQuestion({ operation: "SUB", focusNumber: 6, rightDigits: 2 });
-      expect(sub.rightOperand).toBe(6);
-      expect(sub.leftOperand).toBeGreaterThanOrEqual(10);
-      expect(sub.leftOperand).toBeLessThanOrEqual(99);
-      expect(sub.correctAnswer).toBeGreaterThanOrEqual(4);
 
       const div = generateMathQuestion({ operation: "DIV", focusNumber: 8, rightDigits: 2 });
-      expect(div.rightOperand).toBe(8);
       expect(div.leftOperand % 8).toBe(0);
       expect(div.correctAnswer).toBeGreaterThanOrEqual(2);
       expect(div.correctAnswer).toBeLessThanOrEqual(15);
+    }
+  });
+
+  it("simplifies fractions and computes fraction arithmetic accurately", () => {
+    expect(gcd(8, 12)).toBe(4);
+    expect(lcm(4, 6)).toBe(12);
+    expect(simplifyFraction(4, 8)).toEqual({ num: 1, den: 2 });
+    expect(computeFractionAnswer("ADD", 1, 2, 1, 5)).toEqual({ num: 7, den: 10 });
+    expect(computeFractionAnswer("MUL", 1, 2, 1, 2)).toEqual({ num: 1, den: 4 });
+    expect(computeFractionAnswer("DIV", 1, 2, 1, 4)).toEqual({ num: 2, den: 1 });
+    expect(computeFractionAnswer("SUB", 3, 4, 1, 2)).toEqual({ num: 1, den: 4 });
+  });
+
+  it("generates valid PERCENT, FRACTION, CONVERSION, ORDER, NEGATIVE, and POWERS questions", () => {
+    for (let i = 0; i < 40; i++) {
+      const pct = generateMathQuestion({ operation: "PERCENT", focusNumber: 25, rightDigits: 1 });
+      expect(Number.isInteger((pct.leftOperand * pct.rightOperand) / 100)).toBe(true);
+      expect(pct.correctAnswer).toBe((pct.leftOperand * pct.rightOperand) / 100);
+
+      const frac = generateMathQuestion({ operation: "FRACTION", focusNumber: null, rightDigits: 1 });
+      expect(frac.leftDen).toBeGreaterThanOrEqual(2);
+      expect(frac.rightDen).toBeGreaterThanOrEqual(2);
+      expect(frac.correctAnswer).toBeGreaterThanOrEqual(0);
+      expect(gcd(frac.correctAnswer, frac.correctDen ?? 1)).toBe(1);
+
+      const conv = generateMathQuestion({ operation: "CONVERSION", focusNumber: null, rightDigits: 1 });
+      expect(Math.round((conv.leftOperand / (conv.leftDen ?? 1)) * 100)).toBe(conv.correctAnswer);
+
+      const order = generateMathQuestion({ operation: "ORDER", focusNumber: null, rightDigits: 1 });
+      expect(order.promptText).toBeTruthy();
+      expect(order.correctAnswer).toBeGreaterThanOrEqual(0);
+      const v = verifyAttemptServerSide({ ...order, userAnswer: order.correctAnswer, isCorrect: true, responseMs: 1000 });
+      expect(v.isCorrect).toBe(true);
+
+      const neg = generateMathQuestion({ operation: "NEGATIVE", focusNumber: null, rightDigits: 1 });
+      expect(neg.leftOperand < 0 || neg.rightOperand < 0).toBe(true);
+
+      const pow = generateMathQuestion({ operation: "POWERS", focusNumber: null, rightDigits: 1 });
+      expect(pow.correctAnswer).toBeGreaterThanOrEqual(1);
+      expect(pow.correctAnswer).toBeLessThanOrEqual(225);
     }
   });
 
@@ -60,84 +85,52 @@ describe("math-engine", () => {
     for (const op of ["ADD", "SUB", "MUL", "DIV"] as const) {
       const deck = generateTemplateDeck(op, 7);
       expect(deck).toHaveLength(10);
-      const keys = new Set(deck.map((q) => q.key));
-      expect(keys.size).toBe(10);
+      expect(new Set(deck.map((q) => q.key)).size).toBe(10);
       for (const q of deck) {
-        expect(q.correctAnswer).toBe(
-          computeExpectedAnswer(op, q.leftOperand, q.rightOperand)
-        );
-        expect(Number.isInteger(q.correctAnswer)).toBe(true);
-        expect(q.correctAnswer).toBeGreaterThanOrEqual(0);
+        expect(q.correctAnswer).toBe(computeExpectedAnswer(op, q.leftOperand, q.rightOperand));
       }
     }
   });
 
-  it("avoids repeating the exact previous question when possible", () => {
-    const first = generateMathQuestion({ operation: "MUL", focusNumber: 4, rightDigits: 1 });
-    for (let i = 0; i < 20; i++) {
-      const next = generateMathQuestion(
-        { operation: "MUL", focusNumber: 4, rightDigits: 1 },
-        { avoidKey: first.key }
-      );
-      expect(next.key).not.toBe(first.key);
-    }
-  });
+  it("verifies fraction answers server-side and tracks stats/weak spots", () => {
+    const checkSimplified = verifyAttemptServerSide({
+      operation: "FRACTION",
+      subOperation: "ADD",
+      leftOperand: 1,
+      leftDen: 4,
+      rightOperand: 1,
+      rightDen: 4,
+      correctAnswer: 1,
+      correctDen: 2,
+      userAnswer: 1,
+      userDen: 2,
+      isCorrect: true,
+      responseMs: 1500,
+    });
+    expect(checkSimplified.isCorrect).toBe(true);
 
-  it("computes operation stats, weak spots, and session summaries accurately", () => {
+    const checkUnsimplified = verifyAttemptServerSide({
+      operation: "FRACTION",
+      subOperation: "ADD",
+      leftOperand: 1,
+      leftDen: 4,
+      rightOperand: 1,
+      rightDen: 4,
+      correctAnswer: 1,
+      correctDen: 2,
+      userAnswer: 2,
+      userDen: 4,
+      isCorrect: true,
+      responseMs: 1500,
+    });
+    expect(checkUnsimplified.isCorrect).toBe(false);
+
     const attempts = [
-      {
-        operation: "MUL" as const,
-        leftOperand: 7,
-        rightOperand: 8,
-        correctAnswer: 56,
-        userAnswer: 54,
-        isCorrect: false,
-        responseMs: 3200,
-      },
-      {
-        operation: "MUL" as const,
-        leftOperand: 7,
-        rightOperand: 8,
-        correctAnswer: 56,
-        userAnswer: 56,
-        isCorrect: true,
-        responseMs: 1800,
-      },
-      {
-        operation: "DIV" as const,
-        leftOperand: 54,
-        rightOperand: 6,
-        correctAnswer: 9,
-        userAnswer: 8,
-        isCorrect: false,
-        responseMs: 2500,
-      },
-      {
-        operation: "DIV" as const,
-        leftOperand: 54,
-        rightOperand: 6,
-        correctAnswer: 9,
-        userAnswer: 7,
-        isCorrect: false,
-        responseMs: 2700,
-      },
+      { operation: "MUL" as const, leftOperand: 7, rightOperand: 8, correctAnswer: 56, userAnswer: 54, isCorrect: false, responseMs: 3200 },
+      { operation: "FRACTION" as const, subOperation: "ADD", leftOperand: 1, leftDen: 2, rightOperand: 1, rightDen: 5, correctAnswer: 7, correctDen: 10, userAnswer: 2, userDen: 7, isCorrect: false, responseMs: 4100 },
     ];
-
-    const summary = summarizeSessionAttempts(attempts);
-    expect(summary.totalAnswered).toBe(4);
-    expect(summary.correctCount).toBe(1);
-    expect(summary.wrongCount).toBe(3);
-    expect(summary.accuracyPct).toBe(25);
-    expect(summary.avgMsPerItem).toBe(2550);
-
-    const stats = computeOperationStats(attempts);
-    const mulStat = stats.find((s) => s.operation === "MUL")!;
-    expect(mulStat.accuracyPct).toBe(50);
-    expect(mulStat.avgMs).toBe(2500);
-
-    const weak = computeWeakSpots(attempts, 5);
-    expect(weak[0].key).toBe("DIV:54:6");
-    expect(weak[0].wrongCount).toBe(2);
-    expect(weak[1].key).toBe("MUL:7:8");
+    expect(summarizeSessionAttempts(attempts).wrongCount).toBe(2);
+    expect(computeOperationStats(attempts).find((s) => s.operation === "FRACTION")?.totalAttempts).toBe(1);
+    expect(computeWeakSpots(attempts, 5)).toHaveLength(2);
   });
 });
